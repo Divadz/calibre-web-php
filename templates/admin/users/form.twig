@@ -1,7 +1,6 @@
 {% extends 'layout.twig' %}
 
 {% block title %}{{ user ? 'Modifier ' ~ user.username : 'Nouvel utilisateur' }}{% endblock %}
-{% block navtitle %}{{ user ? 'Modifier utilisateur' : 'Nouvel utilisateur' }}{% endblock %}
 
 {% block body %}
     <h1>{{ user ? 'Modifier ' ~ user.username : 'Nouvel utilisateur' }}</h1>
