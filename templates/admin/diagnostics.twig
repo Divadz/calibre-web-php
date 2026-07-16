@@ -1,0 +1,61 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Diagnostics{% endblock %}
+
+{% block body %}
+    <h1>Diagnostics</h1>
+
+    <h2>Quota disque du compte</h2>
+    {% if d.quota %}
+        <p>
+            <strong>{{ d.quota.usedBytes|filesize_h }}</strong> utilisés sur {{ d.quota.limitBytes|filesize_h }}
+            ({{ d.quota.percent() }} %) — libre : {{ d.quota.freeBytes()|filesize_h }}
+            {% if d.quota.overLimit %}<span class="error" style="padding:0.1rem 0.4rem;">QUOTA DÉPASSÉ</span>{% endif %}
+        </p>
+        <div style="background:#eee; border-radius:4px; height:14px; overflow:hidden; max-width:400px;">
+            <div style="height:100%; width:{{ d.quota.percent() }}%; background:{{ d.quota.percent() > 90 ? '#c0392b' : '#2e7d32' }};"></div>
+        </div>
+    {% else %}
+        <p style="color:#888;">Quota indisponible (commande <code>quota</code> inaccessible).</p>
+    {% endif %}
+
+    <h2>Volume</h2>
+    <p>
+        {% if d.disk.free is not null %}Libre : {{ d.disk.free|filesize_h }}{% if d.disk.total %} / {{ d.disk.total|filesize_h }}{% endif %}
+        {% else %}<span style="color:#888;">indisponible</span>{% endif %}
+    </p>
+
+    <h2>Bases de données</h2>
+    <table>
+        <tr><th>metadata.db</th><td>{{ d.database.metadata_size is not null ? d.database.metadata_size|filesize_h : '—' }} · {{ d.database.books ?? '—' }} livre(s)</td></tr>
+        <tr><th>app.db</th><td>{{ d.database.app_size is not null ? d.database.app_size|filesize_h : '—' }} · {{ d.database.users ?? '—' }} utilisateur(s)</td></tr>
+    </table>
+
+    <h2>Tâches de fond</h2>
+    <p>
+        En attente : <strong>{{ d.tasks.counts.waiting }}</strong> ·
+        en cours : {{ d.tasks.counts.running }} ·
+        réussies : {{ d.tasks.counts.success }} ·
+        échouées : {{ d.tasks.counts.failed }}
+    </p>
+    <p>Dernière tâche terminée : {{ d.tasks.last_finished ?? 'aucune' }} — <a href="/admin/tasks">détail des tâches</a></p>
+
+    <h2>PHP</h2>
+    <table>
+        <tr><th>Version</th><td>{{ d.php.version }}</td></tr>
+        <tr><th>memory_limit</th><td>{{ d.php.memory_limit }}</td></tr>
+        <tr><th>upload_max_filesize</th><td>{{ d.php.upload_max_filesize }} (post_max_size {{ d.php.post_max_size }})</td></tr>
+        <tr><th>Extensions</th><td>
+            {% for name, on in d.php.extensions %}
+                <span style="color:{{ on ? '#2e7d32' : '#c0392b' }};">{{ on ? '✓' : '✗' }} {{ name }}</span>{% if not loop.last %} · {% endif %}
+            {% endfor %}
+        </td></tr>
+    </table>
+
+    <h2>Journal ({{ d.log.file ?? 'aucun' }})</h2>
+    {% if d.log.tail %}
+        <pre style="background:#f7f7f7; padding:0.75rem; border-radius:4px; overflow:auto; max-height:300px; font-size:0.8rem;">{{ d.log.tail }}</pre>
+    {% else %}
+        <p style="color:#888;">Aucune entrée de journal.</p>
+    {% endif %}
+{% endblock %}

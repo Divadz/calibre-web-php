@@ -74,6 +74,7 @@ try {
     // sans double-échappement (le filtre garantit lui-même l'innocuité du HTML retourné).
     $commentSanitizer = new \App\Security\CommentSanitizer();
     $twig->addFilter(new \Twig\TwigFilter('sanitize_html', $commentSanitizer->sanitize(...), ['is_safe' => ['html']]));
+    $twig->addFilter(new \Twig\TwigFilter('filesize_h', \App\Admin\ByteSize::humanize(...)));
     $twig->addGlobal('baseUrl', $baseUrl);
 
     $users = new UserRepository($connection->app());
@@ -200,6 +201,19 @@ try {
     $taskController = new TaskController($tasks, $authContext, $request, $twig);
     $router->get('/admin/tasks', $taskController->index(...));
     $router->post('/admin/tasks/enqueue', $taskController->enqueue(...));
+
+    $diagnosticsController = new \App\Controller\Admin\DiagnosticsController(
+        new \App\Admin\SystemDiagnostics(
+            $connection->calibre(),
+            $connection->app(),
+            $config->resolvePath($config->getRequired('CALIBRE_LIBRARY_PATH')),
+            $config->resolvePath($config->getRequired('APP_DATABASE_PATH')),
+            $config->resolvePath('var/logs'),
+        ),
+        $authContext,
+        $twig,
+    );
+    $router->get('/admin/diagnostics', $diagnosticsController->index(...));
 
     $response = $router->dispatch($request->method, $request->path);
 } catch (HttpException $exception) {

@@ -28,7 +28,7 @@
     <span>
         {% if currentUser %}
             {{ currentUser.username }}
-            {% if currentUser.isAdmin() %}· <a href="/admin/users">Utilisateurs</a> · <a href="/admin/tasks">Tâches</a>{% endif %}
+            {% if currentUser.isAdmin() %}· <a href="/admin/users">Utilisateurs</a> · <a href="/admin/tasks">Tâches</a> · <a href="/admin/diagnostics">Diagnostics</a>{% endif %}
             · <a href="/logout">Déconnexion</a>
         {% else %}
             <a href="/login">Connexion</a>
