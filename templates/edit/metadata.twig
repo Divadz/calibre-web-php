@@ -8,7 +8,10 @@
     <h1>Éditer les métadonnées</h1>
 
     {% if created %}<p class="success" style="color:#1a6636;">Livre ajouté. Vérifiez et complétez ses métadonnées ci-dessous.</p>{% endif %}
+    {% if imported %}<p class="success" style="color:#1a6636;">Métadonnées importées dans le formulaire. Relisez, ajustez si besoin, puis enregistrez.</p>{% endif %}
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+    <p><a href="/book/{{ book.id }}/metadata/search">🔍 Rechercher des métadonnées en ligne</a></p>
 
     <div style="display:flex; gap:2rem; flex-wrap:wrap;">
         <img src="/cover/{{ book.id }}?size=300" alt="" style="width:180px; height:auto; border-radius:4px; background:#eee;">

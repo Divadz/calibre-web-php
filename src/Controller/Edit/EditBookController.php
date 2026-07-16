@@ -13,6 +13,7 @@ use App\Catalog\CatalogFilter;
 use App\Http\HttpException;
 use App\Http\Request;
 use App\Http\Response;
+use App\Upload\BookFormValues;
 use App\Upload\BookMetadataForm;
 use App\Upload\MetadataExtractorRegistry;
 use App\Upload\UploadValidator;
@@ -83,9 +84,10 @@ final class EditBookController
 
         return Response::html($this->twig->render('edit/metadata.twig', [
             'book' => $book,
-            'values' => $this->bookToFormValues($book),
+            'values' => BookFormValues::fromBook($book),
             'created' => ($this->request->query['created'] ?? null) === '1',
             'error' => null,
+            'imported' => false,
         ]));
     }
 
@@ -125,34 +127,5 @@ final class EditBookController
             'error' => $message,
             'accept' => $this->validator->allowedExtensions(),
         ]), 422);
-    }
-
-    /**
-     * Pré-remplit les champs texte du formulaire depuis la fiche existante, selon les mêmes
-     * conventions de saisie que {@see BookMetadataForm} (auteurs « & », tags/langues « , »,
-     * note en étoiles 0..5, identifiants « type:valeur » par ligne).
-     *
-     * @return array<string, string>
-     */
-    private function bookToFormValues(Book $book): array
-    {
-        $identifiers = array_map(
-            static fn ($i): string => $i->type . ':' . $i->value,
-            $book->identifiers,
-        );
-
-        return [
-            'title' => $book->title,
-            'authors' => implode(' & ', $book->authorNames()),
-            'series' => $book->series?->name ?? '',
-            'series_index' => $book->series !== null ? rtrim(rtrim(number_format($book->seriesIndex ?? 1.0, 2, '.', ''), '0'), '.') : '',
-            'publisher' => $book->publisher ?? '',
-            'tags' => implode(', ', $book->tags),
-            'languages' => implode(', ', $book->languages),
-            'rating' => $book->rating !== null ? (string) intdiv($book->rating, 2) : '',
-            'comment' => $book->comment ?? '',
-            'identifiers' => implode("\n", $identifiers),
-            'pubdate' => $book->pubdate?->format('Y-m-d') ?? '',
-        ];
     }
 }

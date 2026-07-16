@@ -142,6 +142,17 @@ try {
     $router->post('/book/{id}/edit', $editController->update(...));
     $router->post('/book/{id}/delete', $editController->delete(...));
 
+    // Recherche de métadonnées externes (§7.1) : Google Books, sans clé, via le client HTTP mutualisé.
+    $externalMetadataController = new \App\Controller\Metadata\ExternalMetadataController(
+        $books,
+        new \App\Metadata\GoogleBooksProvider(new \App\Conversion\CurlHttpClient()),
+        $authContext,
+        $request,
+        $twig,
+    );
+    $router->get('/book/{id}/metadata/search', $externalMetadataController->search(...));
+    $router->post('/book/{id}/metadata/apply', $externalMetadataController->apply(...));
+
     $opdsController = new OpdsController($books, $authContext, $request, $twig);
     $router->get('/opds/', $opdsController->root(...));
     $router->get('/opds/search.xml', $opdsController->openSearchDescription(...));
