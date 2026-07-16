@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http;
 
-final class Response
+final class Response implements Sendable
 {
     /**
      * @param array<string, string> $headers

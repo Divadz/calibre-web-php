@@ -1,0 +1,42 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ book.title }}{% endblock %}
+{% block navtitle %}Fiche livre{% endblock %}
+
+{% block body %}
+    <div style="display: flex; gap: 2rem; flex-wrap: wrap;">
+        <img src="/cover/{{ book.id }}?size=400" alt="" style="width: 220px; height: auto; border-radius: 4px; background: #eee;">
+
+        <div style="flex: 1; min-width: 250px;">
+            <h1 style="margin-top: 0;">{{ book.title }}</h1>
+            <p><strong>{{ book.authorNames()|join(', ') }}</strong></p>
+
+            {% if book.series %}<p>{{ book.series.name }} #{{ book.seriesIndex }}</p>{% endif %}
+            {% if book.publisher %}<p>{{ book.publisher }}</p>{% endif %}
+            {% if book.rating %}<p>Note : {{ book.rating // 2 }}/5</p>{% endif %}
+            {% if book.tags is not empty %}<p>Tags : {{ book.tags|join(', ') }}</p>{% endif %}
+            {% if book.languages is not empty %}<p>Langue(s) : {{ book.languages|join(', ') }}</p>{% endif %}
+
+            {% if book.identifiers is not empty %}
+                <p>
+                    {% for identifier in book.identifiers %}{{ identifier.type }}: {{ identifier.value }}{% if not loop.last %} · {% endif %}{% endfor %}
+                </p>
+            {% endif %}
+
+            <p>
+                {% for format in book.formats %}
+                    <a href="/download/{{ book.id }}/{{ format.format }}"><button type="button">Télécharger {{ format.format }}</button></a>
+                {% endfor %}
+            </p>
+
+            {% if book.comment %}
+                {# Pas de |raw : le champ "comments" de Calibre contient du HTML non fiable
+                   (le projet Python d'origine a eu un correctif XSS dessus, cf. historique git).
+                   Échappement Twig par défaut ici ; assainissement propre (HTMLPurifier, §6.7
+                   du cahier des charges) à faire dans un lot ultérieur pour restituer le
+                   formatage sans risque. #}
+                <div>{{ book.comment }}</div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

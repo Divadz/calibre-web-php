@@ -18,6 +18,11 @@ final class CoverService
     ) {
     }
 
+    public function placeholderPath(): string
+    {
+        return $this->placeholderPath;
+    }
+
     public function originalPath(string $bookPath, bool $hasCover): ?string
     {
         if (!$hasCover) {

@@ -1,0 +1,7 @@
+{% if pagination and pagination.totalPages > 1 %}
+    <p>
+        {% if pagination.hasPrevious() %}<a href="?page={{ pagination.previousPage() }}{{ extraQuery|default('') }}">&laquo; Précédent</a>{% endif %}
+        Page {{ pagination.page }} / {{ pagination.totalPages }}
+        {% if pagination.hasNext() %}<a href="?page={{ pagination.nextPage() }}{{ extraQuery|default('') }}">Suivant &raquo;</a>{% endif %}
+    </p>
+{% endif %}

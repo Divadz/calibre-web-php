@@ -41,6 +41,12 @@ gmail.json
 .env.*
 !.env.example
 /vendor/
+# Tout var/ est du runtime/dev local (cache, logs, bases, bibliothèque de test locale...).
+# Double négation nécessaire : un dossier ignoré par un glob n'est pas parcouru par git,
+# donc "!chemin/profond" seul ne suffit pas à faire réapparaître un fichier à l'intérieur.
+/var/*
+!/var/cache/
+!/var/logs/
 /var/cache/*
 !/var/cache/.gitkeep
 /var/logs/*

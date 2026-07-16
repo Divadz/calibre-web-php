@@ -1,0 +1,12 @@
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1.5rem;">
+    {% for book in books %}
+        <a href="/book/{{ book.id }}" style="text-decoration: none; color: inherit;">
+            <img src="/cover/{{ book.id }}?size=200" alt="" style="width: 100%; height: 200px; object-fit: cover; border-radius: 4px; background: #eee;" loading="lazy">
+            <div style="font-weight: 600; margin-top: 0.4rem; font-size: 0.9rem;">{{ book.title }}</div>
+            <div style="font-size: 0.8rem; color: #555;">{{ book.authorNames|join(', ') }}</div>
+            {% if book.seriesName %}<div style="font-size: 0.75rem; color: #888;">{{ book.seriesName }} #{{ book.seriesIndex }}</div>{% endif %}
+        </a>
+    {% else %}
+        <p>Aucun livre.</p>
+    {% endfor %}
+</div>

@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller\Catalog;
+
+use App\Auth\AuthContext;
+use App\Auth\Role;
+use App\Catalog\Book;
+use App\Catalog\BookFormat;
+use App\Catalog\CalibreRepository;
+use App\Catalog\CatalogFilter;
+use App\Catalog\CoverService;
+use App\Catalog\MimeTypes;
+use App\Http\FileResponse;
+use App\Http\HttpException;
+use App\Http\Request;
+use App\Http\Response;
+use App\Http\Sendable;
+use Twig\Environment;
+
+/** Fiche livre, couverture et téléchargement (cahier des charges §5.1, §5.7, §6.6). */
+final class BookController
+{
+    public function __construct(
+        private readonly CalibreRepository $books,
+        private readonly CoverService $covers,
+        private readonly AuthContext $authContext,
+        private readonly Request $request,
+        private readonly Environment $twig,
+        private readonly string $libraryDirectory,
+    ) {
+    }
+
+    public function show(string $id): Response
+    {
+        $user = $this->authContext->requireLogin();
+        $book = $this->books->findById((int) $id, CatalogFilter::forUser($user));
+
+        if ($book === null) {
+            throw HttpException::notFound('Livre introuvable.');
+        }
+
+        return Response::html($this->twig->render('catalog/book.twig', ['book' => $book]));
+    }
+
+    public function cover(string $id): Sendable
+    {
+        $user = $this->authContext->requireLogin();
+        $book = $this->books->findById((int) $id, CatalogFilter::forUser($user));
+
+        if ($book === null) {
+            return new FileResponse($this->covers->placeholderPath(), 'image/jpeg', 'cover.jpg', forceDownload: false);
+        }
+
+        $size = max(50, min(600, (int) ($this->request->query['size'] ?? 300)));
+        $path = $this->covers->thumbnailPath($book->id, $book->path, $book->hasCover, $size);
+
+        return new FileResponse($path, 'image/jpeg', 'cover.jpg', forceDownload: false);
+    }
+
+    public function download(string $id, string $format): Sendable
+    {
+        $user = $this->authContext->requireRole(Role::Download);
+        $book = $this->books->findById((int) $id, CatalogFilter::forUser($user));
+
+        if ($book === null) {
+            throw HttpException::notFound('Livre introuvable.');
+        }
+
+        $bookFormat = $book->format($format);
+        if ($bookFormat === null) {
+            throw HttpException::notFound('Format indisponible pour ce livre.');
+        }
+
+        $path = rtrim($this->libraryDirectory, '/\\') . '/' . $book->path . '/' . $bookFormat->filename();
+        if (!is_file($path)) {
+            throw HttpException::notFound('Fichier introuvable sur le serveur.');
+        }
+
+        return new FileResponse(
+            $path,
+            MimeTypes::forExtension($bookFormat->format),
+            $this->downloadFilename($book, $bookFormat),
+            forceDownload: true,
+            rangeHeader: $this->request->header('Range'),
+        );
+    }
+
+    private function downloadFilename(Book $book, BookFormat $bookFormat): string
+    {
+        $safeTitle = preg_replace('/[\/\\\\:*?"<>|]/u', '_', $book->title) ?? $book->title;
+
+        return trim($safeTitle) . '.' . strtolower($bookFormat->format);
+    }
+}

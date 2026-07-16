@@ -10,12 +10,15 @@ use App\Auth\RemoteAuthTokenRepository;
 use App\Auth\RemoteLoginService;
 use App\Auth\SessionRepository;
 use App\Auth\UserRepository;
+use App\Catalog\CalibreRepository;
+use App\Catalog\CoverService;
 use App\Config\Config;
 use App\Controller\Admin\UserController;
 use App\Controller\Auth\LoginController;
 use App\Controller\Auth\LogoutController;
 use App\Controller\Auth\RemoteLoginController;
-use App\Controller\HomeController;
+use App\Controller\Catalog\BookController;
+use App\Controller\Catalog\CatalogController;
 use App\Database\Connection;
 use App\Http\HttpException;
 use App\Http\Request;
@@ -43,6 +46,7 @@ try {
     $connection = new Connection($config);
     $request = Request::fromGlobals();
     $secureCookies = !empty($_SERVER['HTTPS']);
+    $libraryDirectory = dirname($config->resolvePath($config->getRequired('CALIBRE_LIBRARY_PATH')));
 
     $twig = new Environment(
         new FilesystemLoader($config->resolvePath('templates')),
@@ -68,8 +72,23 @@ try {
     $authContext = (new AuthContextResolver($auth, $rememberMeCookie))->resolve($request);
     $twig->addGlobal('currentUser', $authContext->user());
 
+    $books = new CalibreRepository($connection->calibre());
+    $covers = new CoverService(
+        $libraryDirectory,
+        $config->resolvePath('var/cache/covers'),
+        $config->resolvePath('public/assets/img/generic_cover.jpg'),
+    );
+
     $router = new Router();
-    $router->get('/', new HomeController($connection, $twig));
+
+    $catalogController = new CatalogController($books, $authContext, $request, $twig);
+    $router->get('/', $catalogController->index(...));
+    $router->get('/search', $catalogController->search(...));
+
+    $bookController = new BookController($books, $covers, $authContext, $request, $twig, $libraryDirectory);
+    $router->get('/book/{id}', $bookController->show(...));
+    $router->get('/cover/{id}', $bookController->cover(...));
+    $router->get('/download/{id}/{format}', $bookController->download(...));
 
     $loginController = new LoginController($auth, $rememberMeCookie, $request, $twig, $secureCookies);
     $router->get('/login', $loginController->show(...));

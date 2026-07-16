@@ -1,0 +1,19 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Recherche{% endblock %}
+{% block navtitle %}Recherche{% endblock %}
+
+{% block body %}
+    <h1>Recherche</h1>
+
+    <form method="get" action="/search">
+        <input type="text" name="q" value="{{ query }}" placeholder="Titre, auteur, série, tag..." autofocus style="width: 100%; padding: 0.5rem; box-sizing: border-box;">
+    </form>
+
+    {% if query %}
+        <p style="margin-top: 1rem;">Résultats pour « {{ query }} » : {{ pagination.totalItems }} livre(s)</p>
+        {% include 'catalog/_book_grid.twig' %}
+        {% set extraQuery = '&q=' ~ query|url_encode %}
+        {% include 'catalog/_pagination.twig' %}
+    {% endif %}
+{% endblock %}

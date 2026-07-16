@@ -1,0 +1,11 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Bibliothèque{% endblock %}
+{% block navtitle %}Bibliothèque{% endblock %}
+
+{% block body %}
+    <h1>Livres récents</h1>
+
+    {% include 'catalog/_book_grid.twig' %}
+    {% include 'catalog/_pagination.twig' %}
+{% endblock %}

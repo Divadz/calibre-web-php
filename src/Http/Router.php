@@ -28,7 +28,7 @@ final class Router
         $this->routes[] = ['POST', $path, $handler];
     }
 
-    public function dispatch(string $method, string $uri): Response
+    public function dispatch(string $method, string $uri): Sendable
     {
         $dispatcher = simpleDispatcher(function (RouteCollector $collector): void {
             foreach ($this->routes as [$httpMethod, $path, $handler]) {
@@ -50,7 +50,7 @@ final class Router
     /**
      * @param array<string, string> $vars
      */
-    private function invoke(callable $handler, array $vars): Response
+    private function invoke(callable $handler, array $vars): Sendable
     {
         return $handler(...$vars);
     }
