@@ -95,10 +95,56 @@ final class CalibreRepository
     {
         $fragment = $filter->sqlFragment();
 
+        $statement = $this->connection->prepare($this->bookSelect() . " WHERE books.id = ? AND ({$fragment['sql']})");
+        $statement->execute([$id, ...$fragment['params']]);
+        $row = $statement->fetch();
+
+        return $row === false ? null : $this->hydrateBook($row);
+    }
+
+    /** Utilisé par la synchronisation Kobo (§7.3), qui identifie les livres par UUID Calibre. */
+    public function findByUuid(string $uuid, CatalogFilter $filter): ?Book
+    {
+        $fragment = $filter->sqlFragment();
+
+        $statement = $this->connection->prepare($this->bookSelect() . " WHERE books.uuid = ? AND ({$fragment['sql']})");
+        $statement->execute([$uuid, ...$fragment['params']]);
+        $row = $statement->fetch();
+
+        return $row === false ? null : $this->hydrateBook($row);
+    }
+
+    /**
+     * Livres créés ou modifiés depuis $since, pour la synchro delta Kobo (§7.3). $since = null
+     * signifie "toute la bibliothèque" (première synchronisation). Triés par date croissante
+     * pour une pagination stable ; $limit borne la taille du lot (protocole Kobo : 100).
+     *
+     * @return list<Book>
+     */
+    public function listChangedSince(?DateTimeImmutable $since, int $limit, CatalogFilter $filter): array
+    {
+        $fragment = $filter->sqlFragment();
+        $params = $fragment['params'];
+
+        $sinceCondition = '1=1';
+        if ($since !== null) {
+            $sinceCondition = 'books.last_modified > ?';
+            $params[] = $since->format(DATE_ATOM);
+        }
+
         $statement = $this->connection->prepare(
-            <<<SQL
+            $this->bookSelect() . " WHERE ({$fragment['sql']}) AND ({$sinceCondition}) ORDER BY books.last_modified ASC LIMIT ?",
+        );
+        $statement->execute([...$params, $limit]);
+
+        return array_map($this->hydrateBook(...), $statement->fetchAll());
+    }
+
+    private function bookSelect(): string
+    {
+        return <<<'SQL'
             SELECT books.id, books.title, books.path, books.has_cover, books.uuid,
-                   books.timestamp, books.pubdate, books.series_index,
+                   books.timestamp, books.pubdate, books.series_index, books.last_modified,
                    series.id AS series_id, series.name AS series_name,
                    publishers.name AS publisher_name,
                    ratings.rating AS rating
@@ -109,18 +155,18 @@ final class CalibreRepository
             LEFT JOIN publishers ON publishers.id = books_publishers_link.publisher
             LEFT JOIN books_ratings_link ON books_ratings_link.book = books.id
             LEFT JOIN ratings ON ratings.id = books_ratings_link.rating
-            WHERE books.id = ? AND ({$fragment['sql']})
-            SQL,
-        );
-        $statement->execute([$id, ...$fragment['params']]);
-        $row = $statement->fetch();
+            SQL;
+    }
 
-        if ($row === false) {
-            return null;
-        }
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function hydrateBook(array $row): Book
+    {
+        $id = (int) $row['id'];
 
         return new Book(
-            id: (int) $row['id'],
+            id: $id,
             title: (string) $row['title'],
             authors: $this->loadAuthors($id),
             series: $row['series_id'] === null ? null : new Series((int) $row['series_id'], (string) $row['series_name']),
@@ -137,6 +183,7 @@ final class CalibreRepository
             uuid: (string) ($row['uuid'] ?? ''),
             timestamp: new DateTimeImmutable((string) $row['timestamp']),
             pubdate: $row['pubdate'] === null ? null : new DateTimeImmutable((string) $row['pubdate']),
+            lastModified: new DateTimeImmutable((string) $row['last_modified']),
         );
     }
 

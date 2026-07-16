@@ -126,6 +126,20 @@ final class UserController
         return Response::redirect('/admin/users');
     }
 
+    public function generateKoboToken(string $id): Response
+    {
+        $this->authContext->requireRole(Role::Admin);
+
+        $user = $this->users->findById((int) $id);
+        if ($user === null) {
+            throw HttpException::notFound('Utilisateur introuvable.');
+        }
+
+        $this->users->updateKoboSyncToken($user->id, bin2hex(random_bytes(16)));
+
+        return Response::redirect("/admin/users/{$id}/edit");
+    }
+
     public function delete(string $id): Response
     {
         $admin = $this->authContext->requireRole(Role::Admin);

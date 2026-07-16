@@ -28,6 +28,11 @@ final class Router
         $this->routes[] = ['POST', $path, $handler];
     }
 
+    public function put(string $path, callable $handler): void
+    {
+        $this->routes[] = ['PUT', $path, $handler];
+    }
+
     public function dispatch(string $method, string $uri): Sendable
     {
         $dispatcher = simpleDispatcher(function (RouteCollector $collector): void {

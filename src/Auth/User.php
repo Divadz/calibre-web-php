@@ -20,6 +20,7 @@ final class User
         public readonly array $deniedTags,
         public readonly string $locale,
         public readonly ?string $kindleEmail = null,
+        public readonly ?string $koboSyncToken = null,
     ) {
     }
 

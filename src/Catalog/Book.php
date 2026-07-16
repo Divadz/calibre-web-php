@@ -34,6 +34,7 @@ final class Book
         public readonly string $uuid,
         public readonly DateTimeImmutable $timestamp,
         public readonly ?DateTimeImmutable $pubdate,
+        public readonly DateTimeImmutable $lastModified,
     ) {
     }
 

@@ -49,4 +49,17 @@
         </p>
         <p><button type="submit">Enregistrer</button></p>
     </form>
+
+    {% if user %}
+        <h2>Synchronisation Kobo</h2>
+        {% if user.koboSyncToken %}
+            <p>Token actif. Sur la liseuse, configurer l'URL du store sur :</p>
+            <p><code>{{ baseUrl }}/kobo/{{ user.koboSyncToken }}/</code></p>
+        {% else %}
+            <p>Aucun token généré pour cet utilisateur.</p>
+        {% endif %}
+        <form method="post" action="/admin/users/{{ user.id }}/kobo-token/generate" onsubmit="return confirm('{{ user.koboSyncToken ? 'Regénérer le token invalidera la synchronisation existante sur la liseuse déjà configurée.' : 'Générer un nouveau token ?' }}');">
+            <button type="submit">{{ user.koboSyncToken ? 'Régénérer' : 'Générer' }} le token Kobo</button>
+        </form>
+    {% endif %}
 {% endblock %}

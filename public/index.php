@@ -19,6 +19,7 @@ use App\Controller\Auth\LogoutController;
 use App\Controller\Auth\RemoteLoginController;
 use App\Controller\Catalog\BookController;
 use App\Controller\Catalog\CatalogController;
+use App\Controller\Kobo\KoboController;
 use App\Controller\Opds\OpdsController;
 use App\Database\Connection;
 use App\Http\HttpException;
@@ -49,6 +50,7 @@ try {
     $request = Request::fromGlobals();
     $secureCookies = !empty($_SERVER['HTTPS']);
     $libraryDirectory = dirname($config->resolvePath($config->getRequired('CALIBRE_LIBRARY_PATH')));
+    $baseUrl = ($secureCookies ? 'https' : 'http') . '://' . (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
 
     $twig = new Environment(
         new FilesystemLoader($config->resolvePath('templates')),
@@ -63,6 +65,7 @@ try {
         ],
     );
     $twig->addFunction(new \Twig\TwigFunction('mime_type', \App\Catalog\MimeTypes::forExtension(...)));
+    $twig->addGlobal('baseUrl', $baseUrl);
 
     $users = new UserRepository($connection->app());
     $sessions = new SessionRepository($connection->app());
@@ -110,6 +113,18 @@ try {
     $router->get('/opds/new', $opdsController->new(...));
     $router->get('/opds/search', $opdsController->search(...));
 
+    $koboController = new KoboController($users, $books, $covers, $request, $libraryDirectory, $baseUrl);
+    $router->get('/kobo/{token}/v1/initialization', $koboController->initialization(...));
+    $router->post('/kobo/{token}/v1/initialization', $koboController->initialization(...));
+    $router->get('/kobo/{token}/v1/library/sync', $koboController->sync(...));
+    $router->get('/kobo/{token}/v1/library/{uuid}/metadata', $koboController->metadata(...));
+    $router->get('/kobo/{token}/v1/books/{uuid}/download/{format}', $koboController->download(...));
+    $router->get('/kobo/{token}/v1/books/{uuid}/cover', $koboController->cover(...));
+    $router->put('/kobo/{token}/v1/library/{uuid}/state', $koboController->state(...));
+    $router->get('/kobo/{token}/v1/library/tags', $koboController->tags(...));
+    $router->get('/kobo/{token}/{rest:.*}', $koboController->catchAll(...));
+    $router->post('/kobo/{token}/{rest:.*}', $koboController->catchAll(...));
+
     $loginController = new LoginController($auth, $rememberMeCookie, $request, $twig, $secureCookies);
     $router->get('/login', $loginController->show(...));
     $router->post('/login', $loginController->submit(...));
@@ -126,11 +141,16 @@ try {
     $router->post('/admin/users/new', $userController->create(...));
     $router->get('/admin/users/{id}/edit', $userController->editForm(...));
     $router->post('/admin/users/{id}/edit', $userController->update(...));
+    $router->post('/admin/users/{id}/kobo-token/generate', $userController->generateKoboToken(...));
     $router->post('/admin/users/{id}/delete', $userController->delete(...));
 
     $response = $router->dispatch($request->method, $request->path);
 } catch (HttpException $exception) {
-    if ($exception->statusCode() === 401 && str_starts_with($request->path, '/opds/')) {
+    if ($exception->statusCode() === 401 && str_starts_with($request->path, '/kobo/')) {
+        // Un appareil Kobo attend une réponse JSON, ni une redirection HTML ni un défi
+        // Basic Auth — l'authentification passe uniquement par le token dans l'URL (§7.3).
+        $response = Response::json(['error' => 'invalid_token'], 401);
+    } elseif ($exception->statusCode() === 401 && str_starts_with($request->path, '/opds/')) {
         // Un client OPDS (liseuse) ne peut pas suivre une redirection HTML vers /login : il
         // lui faut un vrai défi HTTP Basic Auth pour redemander les identifiants (§5.5).
         $response = Response::text('Authentification requise.', 401)

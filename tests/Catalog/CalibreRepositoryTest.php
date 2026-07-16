@@ -9,6 +9,7 @@ use App\Auth\User;
 use App\Catalog\CalibreRepository;
 use App\Catalog\CatalogFilter;
 use App\Tests\Support\InMemoryCalibreDatabase;
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -191,5 +192,105 @@ final class CalibreRepositoryTest extends TestCase
         $book = (new CalibreRepository($pdo))->findById($id, CatalogFilter::none());
 
         self::assertSame('My Book.epub', $book->format('EPUB')->filename());
+    }
+
+    #[Test]
+    public function findByUuidReturnsTheMatchingBook(): void
+    {
+        $pdo = InMemoryCalibreDatabase::empty();
+        $id = InMemoryCalibreDatabase::insertBook($pdo, ['title' => 'Findable']);
+        $uuid = (string) $pdo->query("SELECT uuid FROM books WHERE id = {$id}")->fetchColumn();
+
+        $book = (new CalibreRepository($pdo))->findByUuid($uuid, CatalogFilter::none());
+
+        self::assertNotNull($book);
+        self::assertSame('Findable', $book->title);
+    }
+
+    #[Test]
+    public function findByUuidReturnsNullForAnUnknownUuid(): void
+    {
+        $pdo = InMemoryCalibreDatabase::empty();
+
+        self::assertNull((new CalibreRepository($pdo))->findByUuid('does-not-exist', CatalogFilter::none()));
+    }
+
+    #[Test]
+    public function findByUuidRespectsTheCatalogFilter(): void
+    {
+        $pdo = InMemoryCalibreDatabase::empty();
+        $id = InMemoryCalibreDatabase::insertBook($pdo, ['title' => 'Secret', 'tags' => ['Adulte']]);
+        $uuid = (string) $pdo->query("SELECT uuid FROM books WHERE id = {$id}")->fetchColumn();
+
+        $filter = CatalogFilter::forUser($this->user(deniedTags: ['Adulte']));
+
+        self::assertNull((new CalibreRepository($pdo))->findByUuid($uuid, $filter));
+    }
+
+    #[Test]
+    public function listChangedSinceNullReturnsTheWholeLibrary(): void
+    {
+        $pdo = InMemoryCalibreDatabase::empty();
+        InMemoryCalibreDatabase::insertBook($pdo, ['title' => 'A', 'timestamp' => '2024-01-01 00:00:00']);
+        InMemoryCalibreDatabase::insertBook($pdo, ['title' => 'B', 'timestamp' => '2024-06-01 00:00:00']);
+
+        $books = (new CalibreRepository($pdo))->listChangedSince(null, 100, CatalogFilter::none());
+
+        self::assertCount(2, $books);
+    }
+
+    #[Test]
+    public function listChangedSinceOnlyReturnsBooksModifiedAfterTheGivenDate(): void
+    {
+        $pdo = InMemoryCalibreDatabase::empty();
+        InMemoryCalibreDatabase::insertBook($pdo, ['title' => 'Old', 'timestamp' => '2024-01-01 00:00:00']);
+        InMemoryCalibreDatabase::insertBook($pdo, ['title' => 'New', 'timestamp' => '2024-06-01 00:00:00']);
+
+        $books = (new CalibreRepository($pdo))->listChangedSince(
+            new DateTimeImmutable('2024-03-01 00:00:00'),
+            100,
+            CatalogFilter::none(),
+        );
+
+        self::assertCount(1, $books);
+        self::assertSame('New', $books[0]->title);
+    }
+
+    #[Test]
+    public function listChangedSinceOrdersAscendingForStablePagination(): void
+    {
+        $pdo = InMemoryCalibreDatabase::empty();
+        InMemoryCalibreDatabase::insertBook($pdo, ['title' => 'Newest', 'timestamp' => '2024-06-01 00:00:00']);
+        InMemoryCalibreDatabase::insertBook($pdo, ['title' => 'Oldest', 'timestamp' => '2024-01-01 00:00:00']);
+
+        $books = (new CalibreRepository($pdo))->listChangedSince(null, 100, CatalogFilter::none());
+
+        self::assertSame(['Oldest', 'Newest'], array_map(static fn ($b) => $b->title, $books));
+    }
+
+    #[Test]
+    public function listChangedSinceRespectsTheLimit(): void
+    {
+        $pdo = InMemoryCalibreDatabase::empty();
+        for ($i = 1; $i <= 5; $i++) {
+            InMemoryCalibreDatabase::insertBook($pdo, ['title' => "Book {$i}", 'timestamp' => "2024-01-0{$i} 00:00:00"]);
+        }
+
+        $books = (new CalibreRepository($pdo))->listChangedSince(null, 2, CatalogFilter::none());
+
+        self::assertCount(2, $books);
+    }
+
+    #[Test]
+    public function listChangedSinceRespectsTheCatalogFilter(): void
+    {
+        $pdo = InMemoryCalibreDatabase::empty();
+        InMemoryCalibreDatabase::insertBook($pdo, ['title' => 'Visible']);
+        InMemoryCalibreDatabase::insertBook($pdo, ['title' => 'Hidden', 'tags' => ['Adulte']]);
+
+        $filter = CatalogFilter::forUser($this->user(deniedTags: ['Adulte']));
+        $books = (new CalibreRepository($pdo))->listChangedSince(null, 100, $filter);
+
+        self::assertSame(['Visible'], array_map(static fn ($b) => $b->title, $books));
     }
 }

@@ -47,6 +47,16 @@ final class UserRepository
         return $this->findByUsername($username) !== null;
     }
 
+    public function findByKoboSyncToken(string $token): ?User
+    {
+        $statement = $this->connection->prepare('SELECT * FROM users WHERE kobo_sync_token = :token');
+        $statement->execute(['token' => $token]);
+
+        $row = $statement->fetch();
+
+        return $row === false ? null : $this->hydrate($row);
+    }
+
     /**
      * @param list<string> $allowedTags
      * @param list<string> $deniedTags
@@ -126,6 +136,18 @@ final class UserRepository
         ]);
     }
 
+    public function updateKoboSyncToken(int $id, ?string $token): void
+    {
+        $statement = $this->connection->prepare(
+            'UPDATE users SET kobo_sync_token = :token, updated_at = :updated_at WHERE id = :id',
+        );
+        $statement->execute([
+            'token' => $token,
+            'updated_at' => (new DateTimeImmutable())->format(DATE_ATOM),
+            'id' => $id,
+        ]);
+    }
+
     public function updatePassword(int $id, string $passwordHash): void
     {
         $statement = $this->connection->prepare(
@@ -175,6 +197,7 @@ final class UserRepository
             deniedTags: json_decode((string) $row['denied_tags'], true, flags: JSON_THROW_ON_ERROR),
             locale: (string) $row['locale'],
             kindleEmail: $row['kindle_email'] === null ? null : (string) $row['kindle_email'],
+            koboSyncToken: $row['kobo_sync_token'] === null ? null : (string) $row['kobo_sync_token'],
         );
     }
 }
