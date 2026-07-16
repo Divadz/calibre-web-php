@@ -10,6 +10,10 @@
             <h1 style="margin-top: 0;">{{ book.title }}</h1>
             <p><strong>{{ book.authorNames()|join(', ') }}</strong></p>
 
+            {% if currentUser and currentUser.hasRole(constant('App\\Auth\\Role::Edit')) %}
+                <p><a href="/book/{{ book.id }}/edit"><button type="button">Éditer les métadonnées</button></a></p>
+            {% endif %}
+
             {% if book.series %}<p>{{ book.series.name }} #{{ book.seriesIndex }}</p>{% endif %}
             {% if book.publisher %}<p>{{ book.publisher }}</p>{% endif %}
             {% if book.rating %}<p>Note : {{ book.rating // 2 }}/5</p>{% endif %}

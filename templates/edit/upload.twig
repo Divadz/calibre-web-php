@@ -1,0 +1,26 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Ajouter un livre{% endblock %}
+
+{% block body %}
+    <h1>Ajouter un livre</h1>
+
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+    <p>Formats acceptés : {{ accept|join(', ')|upper }}.</p>
+
+    <form method="post" action="/upload" enctype="multipart/form-data">
+        <p>
+            <label for="book">Fichier</label>
+            <input type="file" id="book" name="book" accept=".{{ accept|join(',.') }}" required>
+        </p>
+        <p>
+            <button type="submit">Envoyer</button>
+        </p>
+    </form>
+
+    <p style="color:#666; font-size:0.85rem;">
+        Les métadonnées (titre, auteur, couverture…) sont extraites automatiquement du fichier ;
+        vous pourrez les relire et les corriger juste après.
+    </p>
+{% endblock %}

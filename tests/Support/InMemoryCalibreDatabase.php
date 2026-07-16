@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
+use App\Database\CalibreFunctions;
 use DateTimeImmutable;
 use PDO;
 
@@ -13,7 +14,13 @@ use PDO;
  */
 final class InMemoryCalibreDatabase
 {
-    public static function empty(): PDO
+    /**
+     * @param bool $withTriggers Ajoute les triggers d'écriture réels de Calibre
+     *   (title_sort/uuid4, contraintes FK, cascade de suppression) + enregistre les fonctions
+     *   SQLite custom. Réservé aux tests du chemin d'écriture (CalibreWriter) pour une fidélité
+     *   maximale ; laissé à false par défaut afin de ne pas modifier les tests de lecture existants.
+     */
+    public static function empty(bool $withTriggers = false): PDO
     {
         $pdo = new PDO('sqlite::memory:');
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -51,7 +58,72 @@ final class InMemoryCalibreDatabase
             CREATE TABLE books_tags_link (id INTEGER PRIMARY KEY, book INTEGER NOT NULL, tag INTEGER NOT NULL, UNIQUE(book, tag));
             SQL);
 
+        if ($withTriggers) {
+            self::installWriteTriggers($pdo);
+        }
+
         return $pdo;
+    }
+
+    /**
+     * Sous-ensemble des triggers réels de metadata.db pertinents pour le chemin d'écriture
+     * (extraits le 2026-07-16), + enregistrement des fonctions custom title_sort/uuid4.
+     */
+    private static function installWriteTriggers(PDO $pdo): void
+    {
+        $pdo->sqliteCreateFunction('title_sort', CalibreFunctions::titleSort(...), 1);
+        $pdo->sqliteCreateFunction('uuid4', CalibreFunctions::uuid4(...), 0);
+
+        $pdo->exec(<<<'SQL'
+            CREATE TRIGGER books_insert_trg AFTER INSERT ON books
+            BEGIN
+                UPDATE books SET sort=title_sort(NEW.title), uuid=uuid4() WHERE id=NEW.id;
+            END;
+            CREATE TRIGGER books_update_trg AFTER UPDATE ON books
+            BEGIN
+                UPDATE books SET sort=title_sort(NEW.title) WHERE id=NEW.id AND OLD.title <> NEW.title;
+            END;
+            CREATE TRIGGER series_insert_trg AFTER INSERT ON series
+            BEGIN
+                UPDATE series SET sort=title_sort(NEW.name) WHERE id=NEW.id;
+            END;
+            CREATE TRIGGER series_update_trg AFTER UPDATE ON series
+            BEGIN
+                UPDATE series SET sort=title_sort(NEW.name) WHERE id=NEW.id;
+            END;
+            CREATE TRIGGER books_delete_trg AFTER DELETE ON books
+            BEGIN
+                DELETE FROM books_authors_link WHERE book=OLD.id;
+                DELETE FROM books_publishers_link WHERE book=OLD.id;
+                DELETE FROM books_ratings_link WHERE book=OLD.id;
+                DELETE FROM books_series_link WHERE book=OLD.id;
+                DELETE FROM books_tags_link WHERE book=OLD.id;
+                DELETE FROM books_languages_link WHERE book=OLD.id;
+                DELETE FROM data WHERE book=OLD.id;
+                DELETE FROM comments WHERE book=OLD.id;
+                DELETE FROM identifiers WHERE book=OLD.id;
+            END;
+            CREATE TRIGGER fkc_delete_on_authors BEFORE DELETE ON authors
+            BEGIN
+                SELECT CASE WHEN (SELECT COUNT(id) FROM books_authors_link WHERE author=OLD.id) > 0
+                    THEN RAISE(ABORT, 'Foreign key violation: authors is still referenced') END;
+            END;
+            CREATE TRIGGER fkc_delete_on_series BEFORE DELETE ON series
+            BEGIN
+                SELECT CASE WHEN (SELECT COUNT(id) FROM books_series_link WHERE series=OLD.id) > 0
+                    THEN RAISE(ABORT, 'Foreign key violation: series is still referenced') END;
+            END;
+            CREATE TRIGGER fkc_delete_on_tags BEFORE DELETE ON tags
+            BEGIN
+                SELECT CASE WHEN (SELECT COUNT(id) FROM books_tags_link WHERE tag=OLD.id) > 0
+                    THEN RAISE(ABORT, 'Foreign key violation: tags is still referenced') END;
+            END;
+            CREATE TRIGGER fkc_delete_on_publishers BEFORE DELETE ON publishers
+            BEGIN
+                SELECT CASE WHEN (SELECT COUNT(id) FROM books_publishers_link WHERE publisher=OLD.id) > 0
+                    THEN RAISE(ABORT, 'Foreign key violation: publishers is still referenced') END;
+            END;
+            SQL);
     }
 
     /**

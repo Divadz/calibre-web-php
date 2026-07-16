@@ -19,10 +19,14 @@ use App\Controller\Auth\LogoutController;
 use App\Controller\Auth\RemoteLoginController;
 use App\Controller\Catalog\BookController;
 use App\Controller\Catalog\CatalogController;
+use App\Controller\Edit\EditBookController;
 use App\Controller\Kobo\KoboController;
 use App\Controller\Opds\OpdsController;
+use App\Catalog\CalibreWriter;
 use App\Database\Connection;
 use App\Http\HttpException;
+use App\Upload\MetadataExtractorRegistry;
+use App\Upload\UploadValidator;
 use App\Http\Request;
 use App\Http\Response;
 use App\Http\Router;
@@ -106,6 +110,22 @@ try {
     $router->get('/cover/{id}', $bookController->cover(...));
     $router->get('/download/{id}/{format}', $bookController->download(...));
     $router->post('/book/{id}/send-to-kindle/{format}', $bookController->sendToKindle(...));
+
+    $writer = new CalibreWriter($connection->calibre(), $libraryDirectory);
+    $editController = new EditBookController(
+        $books,
+        $writer,
+        MetadataExtractorRegistry::default(),
+        new UploadValidator(),
+        $authContext,
+        $request,
+        $twig,
+    );
+    $router->get('/upload', $editController->uploadForm(...));
+    $router->post('/upload', $editController->upload(...));
+    $router->get('/book/{id}/edit', $editController->editForm(...));
+    $router->post('/book/{id}/edit', $editController->update(...));
+    $router->post('/book/{id}/delete', $editController->delete(...));
 
     $opdsController = new OpdsController($books, $authContext, $request, $twig);
     $router->get('/opds/', $opdsController->root(...));

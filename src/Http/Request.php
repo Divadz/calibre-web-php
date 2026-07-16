@@ -11,6 +11,7 @@ final class Request
      * @param array<string, mixed> $post
      * @param array<string, string> $cookies
      * @param array<string, string> $headers
+     * @param array<string, mixed> $files Structure $_FILES (name/tmp_name/error/size par champ).
      */
     private function __construct(
         public readonly string $method,
@@ -19,6 +20,7 @@ final class Request
         public readonly array $post,
         public readonly array $cookies,
         public readonly array $headers,
+        public readonly array $files = [],
     ) {
     }
 
@@ -27,6 +29,7 @@ final class Request
      * @param array<string, mixed> $post
      * @param array<string, string> $cookies
      * @param array<string, string> $headers
+     * @param array<string, mixed> $files
      */
     public static function create(
         string $method,
@@ -35,8 +38,9 @@ final class Request
         array $post = [],
         array $cookies = [],
         array $headers = [],
+        array $files = [],
     ): self {
-        return new self(strtoupper($method), $path, $query, $post, $cookies, $headers);
+        return new self(strtoupper($method), $path, $query, $post, $cookies, $headers, $files);
     }
 
     public static function fromGlobals(): self
@@ -50,6 +54,7 @@ final class Request
             post: $_POST,
             cookies: $_COOKIE,
             headers: self::extractHeaders(),
+            files: $_FILES,
         );
     }
 

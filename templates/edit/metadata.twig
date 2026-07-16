@@ -1,0 +1,87 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Éditer — {{ book.title }}{% endblock %}
+
+{% block body %}
+    <p><a href="/book/{{ book.id }}">← Retour à la fiche</a></p>
+
+    <h1>Éditer les métadonnées</h1>
+
+    {% if created %}<p class="success" style="color:#1a6636;">Livre ajouté. Vérifiez et complétez ses métadonnées ci-dessous.</p>{% endif %}
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+    <div style="display:flex; gap:2rem; flex-wrap:wrap;">
+        <img src="/cover/{{ book.id }}?size=300" alt="" style="width:180px; height:auto; border-radius:4px; background:#eee;">
+
+        <form method="post" action="/book/{{ book.id }}/edit" style="flex:1; min-width:280px;">
+            <p>
+                <label for="title">Titre</label>
+                <input type="text" id="title" name="title" value="{{ values.title }}" required>
+            </p>
+            <p>
+                <label for="authors">Auteur(s) <span style="font-weight:400; color:#666;">— séparés par «&nbsp;&amp;&nbsp;»</span></label>
+                <input type="text" id="authors" name="authors" value="{{ values.authors }}">
+            </p>
+            <p style="display:flex; gap:1rem;">
+                <span style="flex:2;">
+                    <label for="series">Série</label>
+                    <input type="text" id="series" name="series" value="{{ values.series }}">
+                </span>
+                <span style="flex:1;">
+                    <label for="series_index">N° dans la série</label>
+                    <input type="text" id="series_index" name="series_index" value="{{ values.series_index }}">
+                </span>
+            </p>
+            <p>
+                <label for="publisher">Éditeur</label>
+                <input type="text" id="publisher" name="publisher" value="{{ values.publisher }}">
+            </p>
+            <p>
+                <label for="tags">Tags <span style="font-weight:400; color:#666;">— séparés par des virgules</span></label>
+                <input type="text" id="tags" name="tags" value="{{ values.tags }}">
+            </p>
+            <p style="display:flex; gap:1rem;">
+                <span style="flex:1;">
+                    <label for="languages">Langue(s) <span style="font-weight:400; color:#666;">— codes ISO, ex. fra, eng</span></label>
+                    <input type="text" id="languages" name="languages" value="{{ values.languages }}">
+                </span>
+                <span style="flex:1;">
+                    <label for="rating">Note</label>
+                    <select id="rating" name="rating">
+                        <option value=""{% if values.rating == '' %} selected{% endif %}>—</option>
+                        {% for star in 0..5 %}
+                            <option value="{{ star }}"{% if values.rating != '' and values.rating == star %} selected{% endif %}>{{ star }} / 5</option>
+                        {% endfor %}
+                    </select>
+                </span>
+            </p>
+            <p style="display:flex; gap:1rem;">
+                <span style="flex:1;">
+                    <label for="pubdate">Date de publication</label>
+                    <input type="date" id="pubdate" name="pubdate" value="{{ values.pubdate }}">
+                </span>
+            </p>
+            <p>
+                <label for="identifiers">Identifiants <span style="font-weight:400; color:#666;">— une ligne «&nbsp;type:valeur&nbsp;», ex. isbn:9780261103344</span></label>
+                <textarea id="identifiers" name="identifiers" rows="3" style="width:100%; box-sizing:border-box; padding:0.4rem;">{{ values.identifiers }}</textarea>
+            </p>
+            <p>
+                <label for="comment">Commentaire</label>
+                <textarea id="comment" name="comment" rows="6" style="width:100%; box-sizing:border-box; padding:0.4rem;">{{ values.comment }}</textarea>
+            </p>
+            <p>
+                <button type="submit">Enregistrer</button>
+            </p>
+        </form>
+    </div>
+
+    {% if currentUser and currentUser.hasRole(constant('App\\Auth\\Role::Delete')) %}
+        <hr style="margin:2rem 0;">
+        <form method="post" action="/book/{{ book.id }}/delete"
+              onsubmit="return confirm('Supprimer définitivement « {{ book.title|e('js') }} » et ses fichiers ?');">
+            <button type="submit" style="background:#fdecea; color:#611a15; border:1px solid #611a15; padding:0.4rem 0.8rem; border-radius:4px;">
+                Supprimer ce livre
+            </button>
+        </form>
+    {% endif %}
+{% endblock %}

@@ -25,9 +25,22 @@ final class Connection
     /** Connexion à la bibliothèque Calibre (metadata.db), en lecture/écriture partagée avec Calibre Desktop. */
     public function calibre(): PDO
     {
-        return $this->calibre ??= $this->open(
+        return $this->calibre ??= $this->registerCalibreFunctions($this->open(
             $this->config->resolvePath($this->config->getRequired('CALIBRE_LIBRARY_PATH')),
-        );
+        ));
+    }
+
+    /**
+     * Enregistre les fonctions SQLite custom attendues par les triggers de metadata.db
+     * ({@see CalibreFunctions}). Indispensable avant tout INSERT/UPDATE sur `books`/`series` ;
+     * inoffensif pour la lecture seule (les triggers ne se déclenchent que sur écriture).
+     */
+    private function registerCalibreFunctions(PDO $pdo): PDO
+    {
+        $pdo->sqliteCreateFunction('title_sort', CalibreFunctions::titleSort(...), 1);
+        $pdo->sqliteCreateFunction('uuid4', CalibreFunctions::uuid4(...), 0);
+
+        return $pdo;
     }
 
     /** Connexion à la base applicative (app.db) : comptes, sessions, task_queue, etc. */

@@ -16,6 +16,12 @@ Piège rencontré et corrigé : sur ce contrat, une cible de `RewriteRule` **rel
 
 Repointer le docroot directement vers `public/` dans le panneau IONOS reste théoriquement possible mais **non testé** et demanderait d'adapter `public/.htaccess` (qui cible actuellement `/public/index.php`, correct seulement en mode « docroot non repointé ») — ne pas changer sans revalider les deux `.htaccess` ensemble.
 
+## ⚠️ Piège majeur : SFTP et SSH voient des stockages différents — déployer via SSH-exec
+
+Découvert le 2026-07-16 : sur ce contrat, **le sous-système SFTP et le shell SSH écrivent sur deux systèmes de fichiers distincts au même chemin absolu**. Un fichier déposé en SFTP est invisible depuis le shell SSH et **n'est pas servi par Apache** (qui lit le FS du shell SSH). Un déploiement `sftp put` ne prend donc pas effet immédiatement (une synchro périodique SFTP→web finit par le propager, avec un délai imprévisible).
+
+**Déployer en écrivant les fichiers via le canal SSH-exec**, pas via SFTP : pour chaque fichier, `mkdir -p` du dossier puis `base64 -d > fichier` en pipant le contenu encodé. Vérifier ensuite avec `grep`/`ls` **via SSH-exec** (pas via SFTP, qui lit l'autre FS et donnerait un faux positif), purger `var/cache/twig/*`, puis valider par `curl` sur l'URL publique. OPcache (`validate_timestamps=On`, `revalidate_freq=2`) se rafraîchit en ~2 s, ce n'est pas la cause des staleness observées.
+
 ## Déploiement initial
 
 Depuis le poste local :
