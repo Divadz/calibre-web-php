@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ currentLocale|default('fr') }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -21,18 +21,19 @@
 <body>
 <nav>
     <span>
-        <a href="/" style="font-weight: 600;">Bibliothèque</a>
-        {% if currentUser %}· <a href="/search">Recherche</a> · <a href="/shelves">Étagères</a>{% endif %}
-        {% if currentUser and currentUser.hasRole(constant('App\\Auth\\Role::Upload')) %}· <a href="/upload">Ajouter un livre</a>{% endif %}
+        <a href="/" style="font-weight: 600;">{{ 'Bibliothèque'|trans }}</a>
+        {% if currentUser %}· <a href="/search">{{ 'Recherche'|trans }}</a> · <a href="/shelves">{{ 'Étagères'|trans }}</a>{% endif %}
+        {% if currentUser and currentUser.hasRole(constant('App\\Auth\\Role::Upload')) %}· <a href="/upload">{{ 'Ajouter un livre'|trans }}</a>{% endif %}
     </span>
     <span>
         {% if currentUser %}
             {{ currentUser.username }}
-            {% if currentUser.isAdmin() %}· <a href="/admin/users">Utilisateurs</a> · <a href="/admin/tasks">Tâches</a> · <a href="/admin/diagnostics">Diagnostics</a>{% endif %}
-            · <a href="/logout">Déconnexion</a>
+            {% if currentUser.isAdmin() %}· <a href="/admin/users">{{ 'Utilisateurs'|trans }}</a> · <a href="/admin/tasks">{{ 'Tâches'|trans }}</a> · <a href="/admin/diagnostics">{{ 'Diagnostics'|trans }}</a>{% endif %}
+            · <a href="/logout">{{ 'Déconnexion'|trans }}</a>
         {% else %}
-            <a href="/login">Connexion</a>
+            <a href="/login">{{ 'Connexion'|trans }}</a>
         {% endif %}
+        · {% if currentLocale == 'en' %}<a href="?lang=fr">FR</a> · <strong>EN</strong>{% else %}<strong>FR</strong> · <a href="?lang=en">EN</a>{% endif %}
     </span>
 </nav>
 {% block body %}{% endblock %}

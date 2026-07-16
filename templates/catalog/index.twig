@@ -1,9 +1,9 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Bibliothèque{% endblock %}
+{% block title %}{{ 'Bibliothèque'|trans }}{% endblock %}
 
 {% block body %}
-    <h1>Livres récents</h1>
+    <h1>{{ 'Livres récents'|trans }}</h1>
 
     {% include 'catalog/_book_grid.twig' %}
     {% include 'catalog/_pagination.twig' %}

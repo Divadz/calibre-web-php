@@ -7,6 +7,6 @@
             {% if book.seriesName %}<div style="font-size: 0.75rem; color: #888;">{{ book.seriesName }} #{{ book.seriesIndex }}</div>{% endif %}
         </a>
     {% else %}
-        <p>Aucun livre.</p>
+        <p>{{ 'Aucun livre.'|trans }}</p>
     {% endfor %}
 </div>

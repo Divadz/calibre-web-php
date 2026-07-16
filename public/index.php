@@ -88,6 +88,21 @@ try {
     $authContext = (new AuthContextResolver($auth, $rememberMeCookie))->resolve($request);
     $twig->addGlobal('currentUser', $authContext->user());
 
+    // Internationalisation FR + EN (§10) : langue = choix explicite (?lang, mémorisé en session) →
+    // préférence de l'utilisateur → en-tête Accept-Language → défaut FR. Filtre Twig `trans` à repli
+    // gracieux (chaîne non traduite = affichée en français).
+    if (is_string($request->query['lang'] ?? null)) {
+        $_SESSION['lang'] = (string) $request->query['lang'];
+    }
+    $locale = \App\I18n\LocaleResolver::resolve([
+        $_SESSION['lang'] ?? null,
+        $authContext->user()?->locale,
+        $request->header('Accept-Language'),
+    ]);
+    $translator = (new \App\I18n\TranslatorFactory($config->resolvePath('translations')))->forLocale($locale);
+    $twig->addFilter(new \Twig\TwigFilter('trans', $translator->translate(...)));
+    $twig->addGlobal('currentLocale', $locale);
+
     $books = new CalibreRepository($connection->calibre());
     $customColumns = new \App\Catalog\CustomColumnRepository($connection->calibre());
     $covers = new CoverService(

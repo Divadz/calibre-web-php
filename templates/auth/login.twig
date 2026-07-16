@@ -1,27 +1,27 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Connexion{% endblock %}
+{% block title %}{{ 'Connexion'|trans }}{% endblock %}
 
 {% block body %}
-    <h1>Connexion</h1>
+    <h1>{{ 'Connexion'|trans }}</h1>
 
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
 
     <form method="post" action="/login">
         <input type="hidden" name="next" value="{{ next }}">
         <p>
-            <label for="username">Nom d'utilisateur</label>
+            <label for="username">{{ "Nom d'utilisateur"|trans }}</label>
             <input type="text" id="username" name="username" required autofocus>
         </p>
         <p>
-            <label for="password">Mot de passe</label>
+            <label for="password">{{ 'Mot de passe'|trans }}</label>
             <input type="password" id="password" name="password" required>
         </p>
         <p>
-            <label><input type="checkbox" name="remember_me" value="1"> Se souvenir de moi</label>
+            <label><input type="checkbox" name="remember_me" value="1"> {{ 'Se souvenir de moi'|trans }}</label>
         </p>
-        <p><button type="submit">Se connecter</button></p>
+        <p><button type="submit">{{ 'Se connecter'|trans }}</button></p>
     </form>
 
-    <p><a href="/remote/login">Se connecter sans mot de passe (Magic Link)</a></p>
+    <p><a href="/remote/login">{{ 'Se connecter sans mot de passe (Magic Link)'|trans }}</a></p>
 {% endblock %}
