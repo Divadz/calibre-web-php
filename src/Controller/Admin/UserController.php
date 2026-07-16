@@ -63,7 +63,7 @@ final class UserController
             return $this->formError("Le nom d'utilisateur '{$username}' existe déjà.");
         }
 
-        $this->users->create(
+        $created = $this->users->create(
             username: $username,
             email: $this->emailOrNull(),
             passwordHash: $this->hasher->hash($password),
@@ -72,6 +72,7 @@ final class UserController
             deniedTags: $this->tagsFromRequest('denied_tags'),
             locale: (string) $this->request->post('locale', 'fr'),
         );
+        $this->users->updateKindleEmail($created->id, $this->emailOrNull('kindle_email'));
 
         return Response::redirect('/admin/users');
     }
@@ -114,6 +115,8 @@ final class UserController
             deniedTags: $this->tagsFromRequest('denied_tags'),
             locale: (string) $this->request->post('locale', 'fr'),
         );
+
+        $this->users->updateKindleEmail($user->id, $this->emailOrNull('kindle_email'));
 
         $newPassword = (string) $this->request->post('password', '');
         if ($newPassword !== '') {
@@ -179,9 +182,9 @@ final class UserController
         return array_values(array_filter($tags, static fn (string $tag): bool => $tag !== ''));
     }
 
-    private function emailOrNull(): ?string
+    private function emailOrNull(string $field = 'email'): ?string
     {
-        $email = trim((string) $this->request->post('email', ''));
+        $email = trim((string) $this->request->post($field, ''));
 
         return $email === '' ? null : $email;
     }

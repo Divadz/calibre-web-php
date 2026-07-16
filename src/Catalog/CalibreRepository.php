@@ -14,6 +14,12 @@ final class CalibreRepository
     ) {
     }
 
+    /** @return list<BookFormat> Utilisé par OPDS pour lister les liens d'acquisition sans charger toute la fiche. */
+    public function formatsForBook(int $bookId): array
+    {
+        return $this->loadFormats($bookId);
+    }
+
     public function countVisible(CatalogFilter $filter): int
     {
         $fragment = $filter->sqlFragment();

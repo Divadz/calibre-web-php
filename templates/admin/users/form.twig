@@ -23,6 +23,10 @@
             <input type="password" id="password" name="password"{{ user ? '' : ' required' }}>
         </p>
         <p>
+            <label for="kindle_email">Email Kindle (optionnel — pour "Envoyer vers Kindle" sur les fiches livres)</label>
+            <input type="email" id="kindle_email" name="kindle_email" value="{{ user ? user.kindleEmail : '' }}" placeholder="prenom@kindle.com">
+        </p>
+        <p>
             <label for="locale">Langue</label>
             <input type="text" id="locale" name="locale" value="{{ user ? user.locale : 'fr' }}">
         </p>

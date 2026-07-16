@@ -114,6 +114,18 @@ final class UserRepository
         ]);
     }
 
+    public function updateKindleEmail(int $id, ?string $kindleEmail): void
+    {
+        $statement = $this->connection->prepare(
+            'UPDATE users SET kindle_email = :kindle_email, updated_at = :updated_at WHERE id = :id',
+        );
+        $statement->execute([
+            'kindle_email' => $kindleEmail,
+            'updated_at' => (new DateTimeImmutable())->format(DATE_ATOM),
+            'id' => $id,
+        ]);
+    }
+
     public function updatePassword(int $id, string $passwordHash): void
     {
         $statement = $this->connection->prepare(
@@ -162,6 +174,7 @@ final class UserRepository
             allowedTags: json_decode((string) $row['allowed_tags'], true, flags: JSON_THROW_ON_ERROR),
             deniedTags: json_decode((string) $row['denied_tags'], true, flags: JSON_THROW_ON_ERROR),
             locale: (string) $row['locale'],
+            kindleEmail: $row['kindle_email'] === null ? null : (string) $row['kindle_email'],
         );
     }
 }

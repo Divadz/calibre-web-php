@@ -6,6 +6,7 @@ namespace App\Controller\Catalog;
 
 use App\Auth\AuthContext;
 use App\Auth\Role;
+use App\Auth\User;
 use App\Catalog\Book;
 use App\Catalog\BookFormat;
 use App\Catalog\CalibreRepository;
@@ -17,14 +18,17 @@ use App\Http\HttpException;
 use App\Http\Request;
 use App\Http\Response;
 use App\Http\Sendable;
+use App\Mail\MailerService;
+use Throwable;
 use Twig\Environment;
 
-/** Fiche livre, couverture et téléchargement (cahier des charges §5.1, §5.7, §6.6). */
+/** Fiche livre, couverture, téléchargement et envoi Kindle (cahier des charges §5.1, §5.7, §6.6). */
 final class BookController
 {
     public function __construct(
         private readonly CalibreRepository $books,
         private readonly CoverService $covers,
+        private readonly MailerService $mailer,
         private readonly AuthContext $authContext,
         private readonly Request $request,
         private readonly Environment $twig,
@@ -41,7 +45,11 @@ final class BookController
             throw HttpException::notFound('Livre introuvable.');
         }
 
-        return Response::html($this->twig->render('catalog/book.twig', ['book' => $book]));
+        return Response::html($this->twig->render('catalog/book.twig', [
+            'book' => $book,
+            'canSendToKindle' => $this->mailer->isConfigured() && ($user->kindleEmail ?? '') !== '',
+            'kindleStatus' => $this->request->query['kindle'] ?? null,
+        ]));
     }
 
     public function cover(string $id): Sendable
@@ -62,8 +70,49 @@ final class BookController
     public function download(string $id, string $format): Sendable
     {
         $user = $this->authContext->requireRole(Role::Download);
-        $book = $this->books->findById((int) $id, CatalogFilter::forUser($user));
+        [$book, $bookFormat, $path] = $this->resolveBookFormatAndPath($id, $format, $user);
 
+        return new FileResponse(
+            $path,
+            MimeTypes::forExtension($bookFormat->format),
+            $this->downloadFilename($book, $bookFormat),
+            forceDownload: true,
+            rangeHeader: $this->request->header('Range'),
+        );
+    }
+
+    public function sendToKindle(string $id, string $format): Response
+    {
+        $user = $this->authContext->requireLogin();
+
+        if (($user->kindleEmail ?? '') === '' || !$this->mailer->isConfigured()) {
+            throw HttpException::forbidden("Envoi Kindle non disponible (adresse non configurée ou serveur mail absent).");
+        }
+
+        [$book, $bookFormat, $path] = $this->resolveBookFormatAndPath($id, $format, $user);
+
+        try {
+            $this->mailer->sendAttachment(
+                $user->kindleEmail,
+                $book->title,
+                'Envoyé depuis Calibre-Web PHP.',
+                $path,
+                $this->downloadFilename($book, $bookFormat),
+            );
+            $status = 'sent';
+        } catch (Throwable) {
+            $status = 'error';
+        }
+
+        return Response::redirect("/book/{$id}?kindle={$status}");
+    }
+
+    /**
+     * @return array{0: Book, 1: BookFormat, 2: string}
+     */
+    private function resolveBookFormatAndPath(string $id, string $format, User $user): array
+    {
+        $book = $this->books->findById((int) $id, CatalogFilter::forUser($user));
         if ($book === null) {
             throw HttpException::notFound('Livre introuvable.');
         }
@@ -78,13 +127,7 @@ final class BookController
             throw HttpException::notFound('Fichier introuvable sur le serveur.');
         }
 
-        return new FileResponse(
-            $path,
-            MimeTypes::forExtension($bookFormat->format),
-            $this->downloadFilename($book, $bookFormat),
-            forceDownload: true,
-            rangeHeader: $this->request->header('Range'),
-        );
+        return [$book, $bookFormat, $path];
     }
 
     private function downloadFilename(Book $book, BookFormat $bookFormat): string

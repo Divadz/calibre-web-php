@@ -19,12 +19,14 @@ use App\Controller\Auth\LogoutController;
 use App\Controller\Auth\RemoteLoginController;
 use App\Controller\Catalog\BookController;
 use App\Controller\Catalog\CatalogController;
+use App\Controller\Opds\OpdsController;
 use App\Database\Connection;
 use App\Http\HttpException;
 use App\Http\Request;
 use App\Http\Response;
 use App\Http\Router;
 use App\Logging\LoggerFactory;
+use App\Mail\MailerService;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 
@@ -60,6 +62,7 @@ try {
             'auto_reload' => true,
         ],
     );
+    $twig->addFunction(new \Twig\TwigFunction('mime_type', \App\Catalog\MimeTypes::forExtension(...)));
 
     $users = new UserRepository($connection->app());
     $sessions = new SessionRepository($connection->app());
@@ -85,10 +88,27 @@ try {
     $router->get('/', $catalogController->index(...));
     $router->get('/search', $catalogController->search(...));
 
-    $bookController = new BookController($books, $covers, $authContext, $request, $twig, $libraryDirectory);
+    $mailer = new MailerService(
+        $config->get('MAIL_HOST'),
+        $config->get('MAIL_PORT') !== null ? (int) $config->get('MAIL_PORT') : null,
+        $config->get('MAIL_USERNAME'),
+        $config->get('MAIL_PASSWORD'),
+        $config->get('MAIL_ENCRYPTION', 'tls') ?? 'tls',
+        $config->get('MAIL_FROM_ADDRESS', 'no-reply@example.test') ?? 'no-reply@example.test',
+        $config->get('MAIL_FROM_NAME', 'Calibre-Web PHP') ?? 'Calibre-Web PHP',
+    );
+
+    $bookController = new BookController($books, $covers, $mailer, $authContext, $request, $twig, $libraryDirectory);
     $router->get('/book/{id}', $bookController->show(...));
     $router->get('/cover/{id}', $bookController->cover(...));
     $router->get('/download/{id}/{format}', $bookController->download(...));
+    $router->post('/book/{id}/send-to-kindle/{format}', $bookController->sendToKindle(...));
+
+    $opdsController = new OpdsController($books, $authContext, $request, $twig);
+    $router->get('/opds/', $opdsController->root(...));
+    $router->get('/opds/search.xml', $opdsController->openSearchDescription(...));
+    $router->get('/opds/new', $opdsController->new(...));
+    $router->get('/opds/search', $opdsController->search(...));
 
     $loginController = new LoginController($auth, $rememberMeCookie, $request, $twig, $secureCookies);
     $router->get('/login', $loginController->show(...));
@@ -110,7 +130,12 @@ try {
 
     $response = $router->dispatch($request->method, $request->path);
 } catch (HttpException $exception) {
-    if ($exception->statusCode() === 401 && !str_starts_with($request->path, '/ajax/')) {
+    if ($exception->statusCode() === 401 && str_starts_with($request->path, '/opds/')) {
+        // Un client OPDS (liseuse) ne peut pas suivre une redirection HTML vers /login : il
+        // lui faut un vrai défi HTTP Basic Auth pour redemander les identifiants (§5.5).
+        $response = Response::text('Authentification requise.', 401)
+            ->withHeader('WWW-Authenticate', 'Basic realm="Calibre-Web PHP OPDS"');
+    } elseif ($exception->statusCode() === 401 && !str_starts_with($request->path, '/ajax/')) {
         $response = Response::redirect('/login?next=' . rawurlencode($request->path));
     } else {
         $response = Response::html(

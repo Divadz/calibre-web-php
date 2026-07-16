@@ -35,6 +35,12 @@ final class Response implements Sendable
         );
     }
 
+    /** Flux Atom/OPDS (§5.5). */
+    public static function xml(string $body, int $statusCode = 200): self
+    {
+        return new self($body, $statusCode, ['Content-Type' => 'application/atom+xml; charset=utf-8']);
+    }
+
     public static function redirect(string $location, int $statusCode = 302): self
     {
         return new self('', $statusCode, ['Location' => $location]);

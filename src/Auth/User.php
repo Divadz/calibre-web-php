@@ -19,6 +19,7 @@ final class User
         public readonly array $allowedTags,
         public readonly array $deniedTags,
         public readonly string $locale,
+        public readonly ?string $kindleEmail = null,
     ) {
     }
 

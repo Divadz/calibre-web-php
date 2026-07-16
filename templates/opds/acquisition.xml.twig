@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog" xmlns:dc="http://purl.org/dc/terms/">
+    <id>{{ feedId }}</id>
+    <title>{{ title }}</title>
+    <updated>{{ updated }}</updated>
+    <link rel="self" href="{{ selfHref }}" type="application/atom+xml;profile=opds-catalog;kind=acquisition"/>
+    <link rel="start" href="/opds/" type="application/atom+xml;profile=opds-catalog;kind=navigation"/>
+    {% if pagination and pagination.hasPrevious() %}
+        <link rel="prev" href="{{ pageHrefPattern|format(pagination.previousPage()) }}" type="application/atom+xml;profile=opds-catalog;kind=acquisition"/>
+    {% endif %}
+    {% if pagination and pagination.hasNext() %}
+        <link rel="next" href="{{ pageHrefPattern|format(pagination.nextPage()) }}" type="application/atom+xml;profile=opds-catalog;kind=acquisition"/>
+    {% endif %}
+
+    {% for book in books %}
+        <entry>
+            <title>{{ book.title }}</title>
+            <id>urn:calibre-web-php:book:{{ book.id }}</id>
+            <updated>{{ book.timestamp.format('c') }}</updated>
+            {% for authorName in book.authorNames %}
+                <author><name>{{ authorName }}</name></author>
+            {% endfor %}
+            {% if book.seriesName %}<content type="text">{{ book.seriesName }} #{{ book.seriesIndex }}</content>{% endif %}
+            <link rel="http://opds-spec.org/image" href="/cover/{{ book.id }}" type="image/jpeg"/>
+            <link rel="http://opds-spec.org/image/thumbnail" href="/cover/{{ book.id }}?size=100" type="image/jpeg"/>
+            {% for format in formatsByBook[book.id] %}
+                <link rel="http://opds-spec.org/acquisition" href="/download/{{ book.id }}/{{ format.format }}" type="{{ mime_type(format.format) }}"/>
+            {% endfor %}
+        </entry>
+    {% endfor %}
+</feed>

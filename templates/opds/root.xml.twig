@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog">
+    <id>urn:calibre-web-php:root</id>
+    <title>Calibre-Web PHP</title>
+    <updated>{{ updated }}</updated>
+    <link rel="self" href="/opds/" type="application/atom+xml;profile=opds-catalog;kind=navigation"/>
+    <link rel="start" href="/opds/" type="application/atom+xml;profile=opds-catalog;kind=navigation"/>
+    <link rel="search" type="application/opensearchdescription+xml" href="/opds/search.xml"/>
+
+    <entry>
+        <title>Livres récents</title>
+        <id>urn:calibre-web-php:new</id>
+        <updated>{{ updated }}</updated>
+        <content type="text">Les derniers livres ajoutés à la bibliothèque</content>
+        <link rel="subsection" href="/opds/new" type="application/atom+xml;profile=opds-catalog;kind=acquisition"/>
+    </entry>
+</feed>
