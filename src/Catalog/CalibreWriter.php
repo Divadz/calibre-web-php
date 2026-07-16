@@ -100,6 +100,13 @@ final class CalibreWriter
         return $bookId;
     }
 
+    /** Positionne le drapeau has_cover (utilisé par le backfill de couvertures, §8.1). */
+    public function setHasCover(int $bookId, bool $hasCover): void
+    {
+        $this->connection->prepare('UPDATE books SET has_cover = ? WHERE id = ?')
+            ->execute([$hasCover ? 1 : 0, $bookId]);
+    }
+
     /**
      * Met à jour les métadonnées standard d'un livre existant. Ne touche pas au système de
      * fichiers (le dossier physique et les fichiers de format restent inchangés — MVP).

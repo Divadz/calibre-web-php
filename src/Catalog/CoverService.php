@@ -23,6 +23,29 @@ final class CoverService
         return $this->placeholderPath;
     }
 
+    /**
+     * Écrit une image (octets bruts d'un format quelconque) en cover.jpg dans le dossier du livre,
+     * convertie en JPEG via GD (format lu par {@see originalPath()}). Utilisé par le backfill de
+     * couvertures (§8.1). Retourne false si le dossier n'existe pas ou si l'image est illisible.
+     */
+    public function storeOriginal(string $bookPath, string $imageData): bool
+    {
+        $directory = rtrim($this->libraryDirectory, '/\\') . '/' . $bookPath;
+        if (!is_dir($directory)) {
+            return false;
+        }
+
+        $image = @imagecreatefromstring($imageData);
+        if ($image === false) {
+            return false;
+        }
+
+        $ok = imagejpeg($image, $directory . '/cover.jpg', 85);
+        imagedestroy($image);
+
+        return $ok;
+    }
+
     public function originalPath(string $bookPath, bool $hasCover): ?string
     {
         if (!$hasCover) {

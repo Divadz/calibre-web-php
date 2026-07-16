@@ -52,14 +52,23 @@ cd /homepages/23/d164100523/htdocs/books
 /usr/bin/php8.5-cli bin/migrate.php
 ```
 
-## Tâches de fond (à partir du Lot 5, câblage prêt dès maintenant)
+## Tâches de fond (Lot 5)
 
-Un vrai crontab système est disponible (confirmé §2.1, granularité minute) :
+Un vrai crontab système est disponible (confirmé §2.1, granularité minute). Crontab installé en
+production le 2026-07-16 (le worker draine la file `task_queue`, les tâches récurrentes s'y ajoutent
+via `bin/enqueue.php`) :
 
 ```
-crontab -e
-* * * * * /usr/bin/php8.5-cli /homepages/23/d164100523/htdocs/books/bin/worker.php
+# Calibre-Web PHP — tâches de fond (Lot 5)
+* * * * * /usr/bin/php8.5-cli /homepages/23/d164100523/htdocs/books/bin/worker.php >/dev/null 2>&1
+15 3 * * * /usr/bin/php8.5-cli /homepages/23/d164100523/htdocs/books/bin/enqueue.php cleanup >/dev/null 2>&1
+30 3 * * 0 /usr/bin/php8.5-cli /homepages/23/d164100523/htdocs/books/bin/enqueue.php thumbnails >/dev/null 2>&1
 ```
+
+Installation non interactive (le crontab était vide) : `printf '…\n' | crontab -`. Vérifier avec
+`crontab -l`. Types de tâches disponibles : `cleanup`, `cover-backfill`, `thumbnails` (aussi
+déclenchables depuis `/admin/tasks`). Reportés au-delà du MVP : conversion de formats, extraction
+CBR/CB7, rendu de couverture PDF.
 
 ## Vérification post-déploiement
 

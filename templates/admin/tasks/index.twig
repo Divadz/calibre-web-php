@@ -1,0 +1,45 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Tâches de fond{% endblock %}
+
+{% set typeLabels = {
+    'cleanup': 'Nettoyage',
+    'cover-backfill': 'Régénération des couvertures',
+    'thumbnails': 'Génération des vignettes',
+} %}
+
+{% block body %}
+    <h1>Tâches de fond</h1>
+
+    <p style="color:#555;">
+        Les tâches sont traitées par le worker (cron), en général dans la minute qui suit.
+        {% if waiting > 0 %}<strong>{{ waiting }}</strong> en attente.{% endif %}
+    </p>
+
+    <form method="post" action="/admin/tasks/enqueue" style="margin-bottom:1.5rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
+        {% for type in types %}
+            <button type="submit" name="type" value="{{ type }}">{{ typeLabels[type] ?? type }}</button>
+        {% endfor %}
+    </form>
+
+    <table>
+        <thead>
+            <tr><th>#</th><th>Type</th><th>Statut</th><th>Progression</th><th>Message</th><th>Créée</th><th>Terminée</th></tr>
+        </thead>
+        <tbody>
+            {% for task in tasks %}
+                <tr>
+                    <td>{{ task.id }}</td>
+                    <td>{{ typeLabels[task.type] ?? task.type }}</td>
+                    <td>{{ task.status.label() }}</td>
+                    <td>{{ task.progress }} %</td>
+                    <td style="font-size:0.85rem; color:#555;">{{ task.message }}</td>
+                    <td style="font-size:0.8rem; color:#888;">{{ task.createdAt|date('d/m/Y H:i') }}</td>
+                    <td style="font-size:0.8rem; color:#888;">{{ task.finishedAt ? task.finishedAt|date('d/m/Y H:i') : '—' }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7">Aucune tâche.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

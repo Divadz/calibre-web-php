@@ -20,6 +20,36 @@ final class CalibreRepository
         return $this->loadFormats($bookId);
     }
 
+    /**
+     * Références légères (id, chemin, présence de couverture) pour les tâches de fond en batch
+     * (§8.1) : pas de filtrage par utilisateur, un traitement de maintenance porte sur toute la
+     * bibliothèque. $hasCover null = tous, true/false = filtrés sur la présence de couverture.
+     *
+     * @return list<array{id: int, path: string, hasCover: bool}>
+     */
+    public function listBookRefs(?bool $hasCover = null): array
+    {
+        $sql = 'SELECT id, path, has_cover FROM books';
+        if ($hasCover !== null) {
+            $sql .= ' WHERE has_cover = ' . ($hasCover ? '1' : '0');
+        }
+        $sql .= ' ORDER BY id';
+
+        $statement = $this->connection->query($sql);
+        if ($statement === false) {
+            return [];
+        }
+
+        return array_map(
+            static fn (array $row): array => [
+                'id' => (int) $row['id'],
+                'path' => (string) $row['path'],
+                'hasCover' => (bool) $row['has_cover'],
+            ],
+            $statement->fetchAll(),
+        );
+    }
+
     public function countVisible(CatalogFilter $filter): int
     {
         $fragment = $filter->sqlFragment();

@@ -13,6 +13,7 @@ use App\Auth\UserRepository;
 use App\Catalog\CalibreRepository;
 use App\Catalog\CoverService;
 use App\Config\Config;
+use App\Controller\Admin\TaskController;
 use App\Controller\Admin\UserController;
 use App\Controller\Auth\LoginController;
 use App\Controller\Auth\LogoutController;
@@ -163,6 +164,10 @@ try {
     $router->post('/admin/users/{id}/edit', $userController->update(...));
     $router->post('/admin/users/{id}/kobo-token/generate', $userController->generateKoboToken(...));
     $router->post('/admin/users/{id}/delete', $userController->delete(...));
+
+    $taskController = new TaskController(new \App\Task\TaskRepository($connection->app()), $authContext, $request, $twig);
+    $router->get('/admin/tasks', $taskController->index(...));
+    $router->post('/admin/tasks/enqueue', $taskController->enqueue(...));
 
     $response = $router->dispatch($request->method, $request->path);
 } catch (HttpException $exception) {
