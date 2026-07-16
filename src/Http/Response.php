@@ -35,6 +35,16 @@ final class Response
         );
     }
 
+    public static function redirect(string $location, int $statusCode = 302): self
+    {
+        return new self('', $statusCode, ['Location' => $location]);
+    }
+
+    public function withHeader(string $name, string $value): self
+    {
+        return new self($this->body, $this->statusCode, [...$this->headers, $name => $value]);
+    }
+
     public function send(): void
     {
         http_response_code($this->statusCode);

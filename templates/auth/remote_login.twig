@@ -1,0 +1,36 @@
+{% extends 'layout.twig' %}
+
+{% block title %}Connexion sans mot de passe{% endblock %}
+{% block navtitle %}Magic Link{% endblock %}
+
+{% block body %}
+    <h1>Connexion sans mot de passe</h1>
+
+    <p>Depuis un appareil déjà connecté (téléphone, ordinateur), ouvrez ce lien pour autoriser cet appareil :</p>
+
+    <p><code id="verify-url">{{ verifyUrl }}</code></p>
+
+    <p id="status">En attente de confirmation...</p>
+
+    <script>
+        const token = {{ token|json_encode|raw }};
+        const poll = () => {
+            fetch('/ajax/verify-token', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'token=' + encodeURIComponent(token),
+            })
+                .then((response) => response.json())
+                .then((data) => {
+                    if (data.status === 'verified') {
+                        document.getElementById('status').textContent = 'Connecté, redirection...';
+                        window.location.href = '/';
+                    } else {
+                        setTimeout(poll, 2000);
+                    }
+                })
+                .catch(() => setTimeout(poll, 3000));
+        };
+        poll();
+    </script>
+{% endblock %}

@@ -8,9 +8,29 @@
         body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; color: #222; }
         code { background: #f0f0f0; padding: 0.1rem 0.3rem; border-radius: 3px; }
         ul { line-height: 1.6; }
+        nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid #ddd; font-size: 0.9rem; }
+        nav a { color: #222; }
+        .error { background: #fdecea; color: #611a15; padding: 0.75rem 1rem; border-radius: 4px; margin-bottom: 1rem; }
+        form p { margin: 0.75rem 0; }
+        label { display: block; margin-bottom: 0.25rem; font-weight: 600; }
+        input[type="text"], input[type="password"], input[type="email"], select { width: 100%; padding: 0.4rem; box-sizing: border-box; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid #eee; }
     </style>
 </head>
 <body>
+<nav>
+    <span>{% block navtitle %}Calibre-Web PHP{% endblock %}</span>
+    <span>
+        {% if currentUser %}
+            {{ currentUser.username }}
+            {% if currentUser.isAdmin() %}· <a href="/admin/users">Utilisateurs</a>{% endif %}
+            · <a href="/logout">Déconnexion</a>
+        {% else %}
+            <a href="/login">Connexion</a>
+        {% endif %}
+    </span>
+</nav>
 {% block body %}{% endblock %}
 </body>
 </html>

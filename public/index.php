@@ -2,9 +2,23 @@
 
 declare(strict_types=1);
 
+use App\Auth\AuthContextResolver;
+use App\Auth\AuthService;
+use App\Auth\PasswordHasher;
+use App\Auth\RememberMeCookie;
+use App\Auth\RemoteAuthTokenRepository;
+use App\Auth\RemoteLoginService;
+use App\Auth\SessionRepository;
+use App\Auth\UserRepository;
 use App\Config\Config;
+use App\Controller\Admin\UserController;
+use App\Controller\Auth\LoginController;
+use App\Controller\Auth\LogoutController;
+use App\Controller\Auth\RemoteLoginController;
 use App\Controller\HomeController;
 use App\Database\Connection;
+use App\Http\HttpException;
+use App\Http\Request;
 use App\Http\Response;
 use App\Http\Router;
 use App\Logging\LoggerFactory;
@@ -18,9 +32,17 @@ $config = Config::fromEnvFile($projectRoot);
 
 date_default_timezone_set($config->get('APP_TIMEZONE', 'UTC') ?? 'UTC');
 
+session_start([
+    'cookie_httponly' => true,
+    'cookie_samesite' => 'Lax',
+    'cookie_secure' => !empty($_SERVER['HTTPS']),
+]);
+
 try {
     $logger = LoggerFactory::create($config);
     $connection = new Connection($config);
+    $request = Request::fromGlobals();
+    $secureCookies = !empty($_SERVER['HTTPS']);
 
     $twig = new Environment(
         new FilesystemLoader($config->resolvePath('templates')),
@@ -30,13 +52,48 @@ try {
         ],
     );
 
+    $users = new UserRepository($connection->app());
+    $sessions = new SessionRepository($connection->app());
+    $hasher = new PasswordHasher();
+    $auth = new AuthService($users, $sessions, $hasher);
+    $rememberMeCookie = new RememberMeCookie($config->getRequired('APP_SECRET'));
+    $remoteTokens = new RemoteAuthTokenRepository($connection->app());
+    $remoteLogin = new RemoteLoginService($remoteTokens, $users, $auth);
+
+    $authContext = (new AuthContextResolver($auth, $rememberMeCookie))->resolve($request);
+    $twig->addGlobal('currentUser', $authContext->user());
+
     $router = new Router();
     $router->get('/', new HomeController($connection, $twig));
 
-    $response = $router->dispatch(
-        $_SERVER['REQUEST_METHOD'] ?? 'GET',
-        $_SERVER['REQUEST_URI'] ?? '/',
-    );
+    $loginController = new LoginController($auth, $rememberMeCookie, $request, $twig, $secureCookies);
+    $router->get('/login', $loginController->show(...));
+    $router->post('/login', $loginController->submit(...));
+    $router->get('/logout', new LogoutController($auth, $authContext));
+
+    $remoteLoginController = new RemoteLoginController($remoteLogin, $authContext, $request, $twig);
+    $router->get('/remote/login', $remoteLoginController->show(...));
+    $router->get('/verify/{token}', $remoteLoginController->verify(...));
+    $router->post('/ajax/verify-token', $remoteLoginController->pollStatus(...));
+
+    $userController = new UserController($users, $hasher, $authContext, $request, $twig);
+    $router->get('/admin/users', $userController->index(...));
+    $router->get('/admin/users/new', $userController->newForm(...));
+    $router->post('/admin/users/new', $userController->create(...));
+    $router->get('/admin/users/{id}/edit', $userController->editForm(...));
+    $router->post('/admin/users/{id}/edit', $userController->update(...));
+    $router->post('/admin/users/{id}/delete', $userController->delete(...));
+
+    $response = $router->dispatch($request->method, $request->path);
+} catch (HttpException $exception) {
+    if ($exception->statusCode() === 401 && !str_starts_with($request->path, '/ajax/')) {
+        $response = Response::redirect('/login?next=' . rawurlencode($request->path));
+    } else {
+        $response = Response::html(
+            '<h1>' . $exception->statusCode() . '</h1><p>' . htmlspecialchars($exception->getMessage(), ENT_QUOTES) . '</p>',
+            $exception->statusCode(),
+        );
+    }
 } catch (\Throwable $exception) {
     if (isset($logger)) {
         $logger->error('Erreur non interceptée', ['exception' => $exception]);

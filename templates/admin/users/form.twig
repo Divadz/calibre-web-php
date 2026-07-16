@@ -1,0 +1,49 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ user ? 'Modifier ' ~ user.username : 'Nouvel utilisateur' }}{% endblock %}
+{% block navtitle %}{{ user ? 'Modifier utilisateur' : 'Nouvel utilisateur' }}{% endblock %}
+
+{% block body %}
+    <h1>{{ user ? 'Modifier ' ~ user.username : 'Nouvel utilisateur' }}</h1>
+
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+    <form method="post" action="{{ user ? '/admin/users/' ~ user.id ~ '/edit' : '/admin/users/new' }}">
+        {% if not user %}
+            <p>
+                <label for="username">Nom d'utilisateur</label>
+                <input type="text" id="username" name="username" required>
+            </p>
+        {% endif %}
+        <p>
+            <label for="email">Email (optionnel)</label>
+            <input type="email" id="email" name="email" value="{{ user ? user.email : '' }}">
+        </p>
+        <p>
+            <label for="password">Mot de passe{{ user ? ' (laisser vide pour ne pas changer)' : '' }}</label>
+            <input type="password" id="password" name="password"{{ user ? '' : ' required' }}>
+        </p>
+        <p>
+            <label for="locale">Langue</label>
+            <input type="text" id="locale" name="locale" value="{{ user ? user.locale : 'fr' }}">
+        </p>
+        <p>
+            <label>Rôles</label>
+            {% for role in roles %}
+                <label style="font-weight: normal; display: inline-block; margin-right: 1rem;">
+                    <input type="checkbox" name="roles[]" value="{{ role.value }}"{{ user and user.hasRole(role) ? ' checked' : '' }}>
+                    {{ role.label() }}
+                </label>
+            {% endfor %}
+        </p>
+        <p>
+            <label for="allowed_tags">Tags autorisés (liste blanche, séparés par des virgules — vide = tout autoriser)</label>
+            <input type="text" id="allowed_tags" name="allowed_tags" value="{{ user ? user.allowedTags|join(', ') : '' }}">
+        </p>
+        <p>
+            <label for="denied_tags">Tags interdits (séparés par des virgules)</label>
+            <input type="text" id="denied_tags" name="denied_tags" value="{{ user ? user.deniedTags|join(', ') : '' }}">
+        </p>
+        <p><button type="submit">Enregistrer</button></p>
+    </form>
+{% endblock %}
