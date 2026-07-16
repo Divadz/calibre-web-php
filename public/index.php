@@ -49,6 +49,11 @@ try {
         [
             'cache' => $config->isProduction() ? $config->resolvePath('var/cache/twig') : false,
             'debug' => $config->isDebug(),
+            // Explicite : auto_reload est sinon implicitement lié à debug (donc désactivé en
+            // production), et Twig sert alors indéfiniment un template compilé périmé après
+            // un déploiement — constaté en prod le 2026-07-16 (barre de nav absente après
+            // mise à jour de layout.twig). Le coût d'un stat() par template est négligeable ici.
+            'auto_reload' => true,
         ],
     );
 

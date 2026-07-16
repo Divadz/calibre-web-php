@@ -1,0 +1,251 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Catalog;
+
+use DateTimeImmutable;
+use PDO;
+
+final class CalibreRepository
+{
+    public function __construct(
+        private readonly PDO $connection,
+    ) {
+    }
+
+    public function countVisible(CatalogFilter $filter): int
+    {
+        $fragment = $filter->sqlFragment();
+        $statement = $this->connection->prepare("SELECT COUNT(*) FROM books WHERE ({$fragment['sql']})");
+        $statement->execute($fragment['params']);
+
+        return (int) $statement->fetchColumn();
+    }
+
+    /** @return list<BookSummary> */
+    public function listRecent(int $limit, int $offset, CatalogFilter $filter): array
+    {
+        $fragment = $filter->sqlFragment();
+
+        $statement = $this->connection->prepare(
+            $this->summarySelect() . " WHERE ({$fragment['sql']}) GROUP BY books.id ORDER BY books.timestamp DESC LIMIT ? OFFSET ?",
+        );
+        $statement->execute([...$fragment['params'], $limit, $offset]);
+
+        return array_map($this->hydrateSummary(...), $statement->fetchAll());
+    }
+
+    public function countSearch(string $query, CatalogFilter $filter): int
+    {
+        $fragment = $filter->sqlFragment();
+        $like = '%' . $query . '%';
+
+        $statement = $this->connection->prepare(
+            <<<SQL
+            SELECT COUNT(*) FROM (
+                SELECT books.id FROM books
+                LEFT JOIN books_authors_link ON books_authors_link.book = books.id
+                LEFT JOIN authors ON authors.id = books_authors_link.author
+                LEFT JOIN books_series_link ON books_series_link.book = books.id
+                LEFT JOIN series ON series.id = books_series_link.series
+                LEFT JOIN books_tags_link ON books_tags_link.book = books.id
+                LEFT JOIN tags ON tags.id = books_tags_link.tag
+                WHERE ({$fragment['sql']})
+                AND (books.title LIKE ? OR authors.name LIKE ? OR series.name LIKE ? OR tags.name LIKE ?)
+                GROUP BY books.id
+            )
+            SQL,
+        );
+        $statement->execute([...$fragment['params'], $like, $like, $like, $like]);
+
+        return (int) $statement->fetchColumn();
+    }
+
+    /** @return list<BookSummary> */
+    public function search(string $query, int $limit, int $offset, CatalogFilter $filter): array
+    {
+        $fragment = $filter->sqlFragment();
+        $like = '%' . $query . '%';
+
+        $statement = $this->connection->prepare(
+            $this->summarySelect() . <<<SQL
+
+            LEFT JOIN books_tags_link search_tags_link ON search_tags_link.book = books.id
+            LEFT JOIN tags search_tags ON search_tags.id = search_tags_link.tag
+            WHERE ({$fragment['sql']})
+            AND (books.title LIKE ? OR authors.name LIKE ? OR series.name LIKE ? OR search_tags.name LIKE ?)
+            GROUP BY books.id
+            ORDER BY books.timestamp DESC
+            LIMIT ? OFFSET ?
+            SQL,
+        );
+        $statement->execute([...$fragment['params'], $like, $like, $like, $like, $limit, $offset]);
+
+        return array_map($this->hydrateSummary(...), $statement->fetchAll());
+    }
+
+    public function findById(int $id, CatalogFilter $filter): ?Book
+    {
+        $fragment = $filter->sqlFragment();
+
+        $statement = $this->connection->prepare(
+            <<<SQL
+            SELECT books.id, books.title, books.path, books.has_cover, books.uuid,
+                   books.timestamp, books.pubdate, books.series_index,
+                   series.id AS series_id, series.name AS series_name,
+                   publishers.name AS publisher_name,
+                   ratings.rating AS rating
+            FROM books
+            LEFT JOIN books_series_link ON books_series_link.book = books.id
+            LEFT JOIN series ON series.id = books_series_link.series
+            LEFT JOIN books_publishers_link ON books_publishers_link.book = books.id
+            LEFT JOIN publishers ON publishers.id = books_publishers_link.publisher
+            LEFT JOIN books_ratings_link ON books_ratings_link.book = books.id
+            LEFT JOIN ratings ON ratings.id = books_ratings_link.rating
+            WHERE books.id = ? AND ({$fragment['sql']})
+            SQL,
+        );
+        $statement->execute([$id, ...$fragment['params']]);
+        $row = $statement->fetch();
+
+        if ($row === false) {
+            return null;
+        }
+
+        return new Book(
+            id: (int) $row['id'],
+            title: (string) $row['title'],
+            authors: $this->loadAuthors($id),
+            series: $row['series_id'] === null ? null : new Series((int) $row['series_id'], (string) $row['series_name']),
+            seriesIndex: $row['series_id'] === null ? null : (float) $row['series_index'],
+            publisher: $row['publisher_name'] === null ? null : (string) $row['publisher_name'],
+            rating: $row['rating'] === null ? null : (int) $row['rating'],
+            tags: $this->loadTags($id),
+            languages: $this->loadLanguages($id),
+            identifiers: $this->loadIdentifiers($id),
+            comment: $this->loadComment($id),
+            formats: $this->loadFormats($id),
+            path: (string) $row['path'],
+            hasCover: (bool) $row['has_cover'],
+            uuid: (string) ($row['uuid'] ?? ''),
+            timestamp: new DateTimeImmutable((string) $row['timestamp']),
+            pubdate: $row['pubdate'] === null ? null : new DateTimeImmutable((string) $row['pubdate']),
+        );
+    }
+
+    private function summarySelect(): string
+    {
+        return <<<'SQL'
+            SELECT books.id, books.title, books.path, books.has_cover, books.timestamp,
+                   books.series_index, series.name AS series_name, ratings.rating AS rating,
+                   GROUP_CONCAT(DISTINCT authors.name) AS author_names
+            FROM books
+            LEFT JOIN books_series_link ON books_series_link.book = books.id
+            LEFT JOIN series ON series.id = books_series_link.series
+            LEFT JOIN books_ratings_link ON books_ratings_link.book = books.id
+            LEFT JOIN ratings ON ratings.id = books_ratings_link.rating
+            LEFT JOIN books_authors_link ON books_authors_link.book = books.id
+            LEFT JOIN authors ON authors.id = books_authors_link.author
+            SQL;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function hydrateSummary(array $row): BookSummary
+    {
+        return new BookSummary(
+            id: (int) $row['id'],
+            title: (string) $row['title'],
+            authorNames: $row['author_names'] === null ? [] : explode(',', (string) $row['author_names']),
+            seriesName: $row['series_name'] === null ? null : (string) $row['series_name'],
+            seriesIndex: $row['series_name'] === null ? null : (float) $row['series_index'],
+            rating: $row['rating'] === null ? null : (int) $row['rating'],
+            hasCover: (bool) $row['has_cover'],
+            path: (string) $row['path'],
+            timestamp: new DateTimeImmutable((string) $row['timestamp']),
+        );
+    }
+
+    /** @return list<Author> Ordre d'ajout à la fiche (algorithme complet basé sur author_sort différé, cf. §5.1). */
+    private function loadAuthors(int $bookId): array
+    {
+        $statement = $this->connection->prepare(
+            <<<'SQL'
+            SELECT authors.id, authors.name, authors.sort
+            FROM books_authors_link
+            JOIN authors ON authors.id = books_authors_link.author
+            WHERE books_authors_link.book = ?
+            ORDER BY books_authors_link.id
+            SQL,
+        );
+        $statement->execute([$bookId]);
+
+        return array_map(
+            static fn (array $row): Author => new Author((int) $row['id'], (string) $row['name'], $row['sort'] === null ? null : (string) $row['sort']),
+            $statement->fetchAll(),
+        );
+    }
+
+    /** @return list<string> */
+    private function loadTags(int $bookId): array
+    {
+        $statement = $this->connection->prepare(
+            'SELECT tags.name FROM books_tags_link JOIN tags ON tags.id = books_tags_link.tag WHERE books_tags_link.book = ? ORDER BY tags.name',
+        );
+        $statement->execute([$bookId]);
+
+        return array_map(strval(...), $statement->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    /** @return list<string> */
+    private function loadLanguages(int $bookId): array
+    {
+        $statement = $this->connection->prepare(
+            'SELECT languages.lang_code FROM books_languages_link JOIN languages ON languages.id = books_languages_link.lang_code WHERE books_languages_link.book = ? ORDER BY books_languages_link.item_order',
+        );
+        $statement->execute([$bookId]);
+
+        return array_map(strval(...), $statement->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    /** @return list<Identifier> */
+    private function loadIdentifiers(int $bookId): array
+    {
+        $statement = $this->connection->prepare('SELECT type, val FROM identifiers WHERE book = ? ORDER BY type');
+        $statement->execute([$bookId]);
+
+        return array_map(
+            static fn (array $row): Identifier => new Identifier((string) $row['type'], (string) $row['val']),
+            $statement->fetchAll(),
+        );
+    }
+
+    private function loadComment(int $bookId): ?string
+    {
+        $statement = $this->connection->prepare('SELECT text FROM comments WHERE book = ?');
+        $statement->execute([$bookId]);
+        $text = $statement->fetchColumn();
+
+        return $text === false ? null : (string) $text;
+    }
+
+    /** @return list<BookFormat> */
+    private function loadFormats(int $bookId): array
+    {
+        $statement = $this->connection->prepare(
+            'SELECT format, uncompressed_size, name FROM data WHERE book = ? ORDER BY format',
+        );
+        $statement->execute([$bookId]);
+
+        return array_map(
+            static fn (array $row): BookFormat => new BookFormat(
+                (string) $row['format'],
+                (int) $row['uncompressed_size'],
+                (string) $row['name'],
+            ),
+            $statement->fetchAll(),
+        );
+    }
+}
