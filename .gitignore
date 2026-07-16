@@ -35,3 +35,15 @@ gdrive_credentials
 client_secrets.json
 gmail.json
 /.key
+
+### PHP (calibre-web-php) ###
+.env
+.env.*
+!.env.example
+/vendor/
+/var/cache/*
+!/var/cache/.gitkeep
+/var/logs/*
+!/var/logs/.gitkeep
+/database/*.sqlite
+/database/*.sqlite3

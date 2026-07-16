@@ -1,0 +1,9 @@
+RewriteEngine On
+
+# Fichiers/dossiers réellement présents (assets statiques à venir) servis tels quels
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [L]
+
+# Tout le reste passe par le front controller
+# Chemin absolu requis (cf. .htaccess racine — une cible relative a provoqué une 500 sur ce contrat).
+RewriteRule ^ /public/index.php [L]

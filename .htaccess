@@ -1,0 +1,27 @@
+# Filet de sécurité si le docroot du domaine pointe encore sur la racine du projet
+# plutôt que sur /public (voir DEPLOY.md — repointer le docroot est la solution recommandée).
+
+# Ne jamais servir le fichier d'environnement, quel que soit son nom
+<FilesMatch "^\.env">
+    Require all denied
+</FilesMatch>
+
+RewriteEngine On
+
+# Bloque l'accès direct aux dossiers applicatifs qui ne doivent jamais être servis tels quels
+RewriteRule ^(src|vendor|database|var|bin|templates)(/|$) - [F,L]
+
+# Garde-fou anti-boucle : une requête déjà sous /public/ (donc déjà réécrite, ou legacy
+# repointage de docroot) ne doit plus être retraitée par les règles ci-dessous.
+RewriteCond %{REQUEST_URI} ^/public/
+RewriteRule ^ - [L]
+
+# Sert les assets réels présents dans /public directement
+RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -f
+RewriteRule ^(.*)$ /public/$1 [L]
+
+# Tout le reste passe par le front controller de /public
+# Chemin ABSOLU requis ici (constaté empiriquement le 2026-07-16) : une cible relative
+# "public/index.php" provoque une 500 sur ce contrat (probablement lié à la dualité de
+# montage /homepages vs /kunden/homepages, cf. §2.1 du cahier des charges).
+RewriteRule ^ /public/index.php [L]
