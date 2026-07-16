@@ -70,6 +70,10 @@ try {
         ],
     );
     $twig->addFunction(new \Twig\TwigFunction('mime_type', \App\Catalog\MimeTypes::forExtension(...)));
+    // Assainissement HTML des commentaires Calibre (§6.7) : marqué is_safe pour un rendu direct
+    // sans double-échappement (le filtre garantit lui-même l'innocuité du HTML retourné).
+    $commentSanitizer = new \App\Security\CommentSanitizer();
+    $twig->addFilter(new \Twig\TwigFilter('sanitize_html', $commentSanitizer->sanitize(...), ['is_safe' => ['html']]));
     $twig->addGlobal('baseUrl', $baseUrl);
 
     $users = new UserRepository($connection->app());
@@ -144,7 +148,7 @@ try {
     $router->get('/opds/new', $opdsController->new(...));
     $router->get('/opds/search', $opdsController->search(...));
 
-    $koboController = new KoboController($users, $books, $covers, $request, $libraryDirectory, $baseUrl);
+    $koboController = new KoboController($users, $books, $covers, $request, $libraryDirectory, $baseUrl, $commentSanitizer);
     $router->get('/kobo/{token}/v1/initialization', $koboController->initialization(...));
     $router->post('/kobo/{token}/v1/initialization', $koboController->initialization(...));
     $router->get('/kobo/{token}/v1/library/sync', $koboController->sync(...));

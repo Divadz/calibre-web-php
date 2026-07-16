@@ -6,6 +6,7 @@ namespace App\Kobo;
 
 use App\Catalog\Book;
 use App\Catalog\BookFormat;
+use App\Security\CommentSanitizer;
 
 /**
  * Traduit un Book en structures JSON attendues par le protocole Kobo Sync (cahier des charges
@@ -19,6 +20,7 @@ final class KoboBookFormatter
     public function __construct(
         private readonly string $baseUrl,
         private readonly string $koboSyncToken,
+        private readonly ?CommentSanitizer $sanitizer = null,
     ) {
     }
 
@@ -29,7 +31,7 @@ final class KoboBookFormatter
             'CoverImageId' => (string) $book->id,
             'CrossRevisionId' => $book->uuid,
             'CurrentDisplayPrice' => ['CurrencyCode' => 'EUR', 'TotalAmount' => 0],
-            'Description' => $book->comment ?? '',
+            'Description' => $this->sanitizer?->toPlainText($book->comment) ?? ($book->comment ?? ''),
             'DownloadUrls' => array_map(
                 fn (BookFormat $format): array => $this->downloadUrl($book, $format),
                 $book->formats,

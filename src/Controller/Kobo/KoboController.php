@@ -17,6 +17,7 @@ use App\Http\Response;
 use App\Http\Sendable;
 use App\Kobo\KoboBookFormatter;
 use App\Kobo\SyncToken;
+use App\Security\CommentSanitizer;
 
 /**
  * Synchronisation Kobo (cahier des charges §7.3). Authentification par token dans le chemin
@@ -40,6 +41,7 @@ final class KoboController
         private readonly Request $request,
         private readonly string $libraryDirectory,
         private readonly string $baseUrl,
+        private readonly ?CommentSanitizer $sanitizer = null,
     ) {
     }
 
@@ -78,7 +80,7 @@ final class KoboController
 
         $books = $this->books->listChangedSince($syncToken->booksLastModified, self::SYNC_BATCH_SIZE, $filter);
 
-        $formatter = new KoboBookFormatter($this->baseUrl, $token);
+        $formatter = new KoboBookFormatter($this->baseUrl, $token, $this->sanitizer);
         $isFirstSync = $syncToken->booksLastModified === null;
         $entries = array_map(
             static fn ($book) => [$isFirstSync ? 'NewEntitlement' : 'ChangedEntitlement' => $formatter->entitlement($book)],
@@ -107,7 +109,7 @@ final class KoboController
             throw HttpException::notFound('Livre introuvable.');
         }
 
-        return Response::json([(new KoboBookFormatter($this->baseUrl, $token))->metadata($book)]);
+        return Response::json([(new KoboBookFormatter($this->baseUrl, $token, $this->sanitizer))->metadata($book)]);
     }
 
     public function download(string $token, string $uuid, string $format): Sendable

@@ -69,12 +69,10 @@
             {% endif %}
 
             {% if book.comment %}
-                {# Pas de |raw : le champ "comments" de Calibre contient du HTML non fiable
-                   (le projet Python d'origine a eu un correctif XSS dessus, cf. historique git).
-                   Échappement Twig par défaut ici ; assainissement propre (HTMLPurifier, §6.7
-                   du cahier des charges) à faire dans un lot ultérieur pour restituer le
-                   formatage sans risque. #}
-                <div>{{ book.comment }}</div>
+                {# Le champ "comments" de Calibre contient du HTML arbitraire : le filtre
+                   sanitize_html (symfony/html-sanitizer, §6.7) supprime scripts/handlers/schémas
+                   dangereux et restitue la mise en forme sûre. Marqué is_safe → pas de |raw. #}
+                <div>{{ book.comment|sanitize_html }}</div>
             {% endif %}
         </div>
     </div>
