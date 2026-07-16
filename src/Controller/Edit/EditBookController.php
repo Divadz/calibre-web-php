@@ -10,6 +10,7 @@ use App\Catalog\Book;
 use App\Catalog\CalibreRepository;
 use App\Catalog\CalibreWriter;
 use App\Catalog\CatalogFilter;
+use App\Catalog\CustomColumnRepository;
 use App\Http\HttpException;
 use App\Http\Request;
 use App\Http\Response;
@@ -35,6 +36,7 @@ final class EditBookController
         private readonly AuthContext $authContext,
         private readonly Request $request,
         private readonly Environment $twig,
+        private readonly ?CustomColumnRepository $customColumns = null,
     ) {
     }
 
@@ -88,6 +90,7 @@ final class EditBookController
             'created' => ($this->request->query['created'] ?? null) === '1',
             'error' => null,
             'imported' => false,
+            'customColumns' => $this->customColumnValues($book->id),
         ]));
     }
 
@@ -97,8 +100,48 @@ final class EditBookController
         $book = $this->requireBook($id, $user);
 
         $this->writer->updateMetadata($book->id, BookMetadataForm::fromPost($this->request->post));
+        $this->syncCustomColumns($book->id);
 
         return Response::redirect("/book/{$book->id}");
+    }
+
+    /**
+     * Valeurs actuelles des colonnes perso « étagère » pour le pré-remplissage du formulaire.
+     *
+     * @return list<array{column: \App\Catalog\CustomColumn, value: string}>
+     */
+    private function customColumnValues(int $bookId): array
+    {
+        if ($this->customColumns === null) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($this->customColumns->supportedColumns() as $column) {
+            $out[] = ['column' => $column, 'value' => implode(', ', $this->customColumns->valuesForBook($column, $bookId))];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Applique les colonnes perso soumises. On ne synchronise QUE les colonnes réellement présentes
+     * dans le POST : un formulaire qui ne les affiche pas (ex. après import externe) ne les efface pas.
+     */
+    private function syncCustomColumns(int $bookId): void
+    {
+        if ($this->customColumns === null) {
+            return;
+        }
+
+        foreach ($this->customColumns->supportedColumns() as $column) {
+            $field = $column->formField();
+            if (!array_key_exists($field, $this->request->post)) {
+                continue;
+            }
+            $values = array_map(trim(...), explode(',', (string) $this->request->post[$field]));
+            $this->writer->syncCustomColumnValues($column, $bookId, $values);
+        }
     }
 
     public function delete(string $id): Response

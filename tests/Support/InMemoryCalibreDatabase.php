@@ -20,7 +20,7 @@ final class InMemoryCalibreDatabase
      *   SQLite custom. Réservé aux tests du chemin d'écriture (CalibreWriter) pour une fidélité
      *   maximale ; laissé à false par défaut afin de ne pas modifier les tests de lecture existants.
      */
-    public static function empty(bool $withTriggers = false): PDO
+    public static function empty(bool $withTriggers = false, bool $withCustomColumns = false): PDO
     {
         $pdo = new PDO('sqlite::memory:');
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -62,7 +62,84 @@ final class InMemoryCalibreDatabase
             self::installWriteTriggers($pdo);
         }
 
+        if ($withCustomColumns) {
+            self::installShelfCustomColumn($pdo);
+        }
+
         return $pdo;
+    }
+
+    /**
+     * Reproduit la colonne perso normalisée multi-valeurs « étagère » (id 5) de la vraie
+     * bibliothèque (extrait le 2026-07-17) : table de valeurs, table de liaison et triggers fkc
+     * (ordre d'insertion valeur→lien, cascade de suppression). Sert aux tests des colonnes perso.
+     */
+    private static function installShelfCustomColumn(PDO $pdo): void
+    {
+        $pdo->exec(<<<'SQL'
+            CREATE TABLE custom_columns (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                label TEXT NOT NULL,
+                name TEXT NOT NULL,
+                datatype TEXT NOT NULL,
+                mark_for_delete BOOL DEFAULT 0 NOT NULL,
+                editable BOOL DEFAULT 1 NOT NULL,
+                display TEXT DEFAULT "{}" NOT NULL,
+                is_multiple BOOL DEFAULT 0 NOT NULL,
+                normalized BOOL NOT NULL,
+                UNIQUE(label)
+            );
+            INSERT INTO custom_columns (id, label, name, datatype, is_multiple, normalized)
+            VALUES (5, 'shelf', 'Etagère', 'text', 1, 1);
+            CREATE TABLE custom_column_5(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                value TEXT NOT NULL COLLATE NOCASE,
+                link TEXT NOT NULL DEFAULT '',
+                UNIQUE(value)
+            );
+            CREATE TABLE books_custom_column_5_link(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                book INTEGER NOT NULL,
+                value INTEGER NOT NULL,
+                UNIQUE(book, value)
+            );
+            CREATE TRIGGER fkc_insert_books_custom_column_5_link
+                BEFORE INSERT ON books_custom_column_5_link
+                BEGIN
+                    SELECT CASE
+                        WHEN (SELECT id FROM books WHERE id=NEW.book) IS NULL
+                        THEN RAISE(ABORT, 'Foreign key violation: book not in books')
+                        WHEN (SELECT id FROM custom_column_5 WHERE id=NEW.value) IS NULL
+                        THEN RAISE(ABORT, 'Foreign key violation: value not in custom_column_5')
+                    END;
+                END;
+            CREATE TRIGGER fkc_delete_books_custom_column_5_link
+                AFTER DELETE ON custom_column_5
+                BEGIN
+                    DELETE FROM books_custom_column_5_link WHERE value=OLD.id;
+                END;
+            SQL);
+    }
+
+    /**
+     * Ajoute des étagères (colonne perso 5) à un livre existant, en créant les valeurs au besoin.
+     * Suppose que la colonne perso a été installée (withCustomColumns=true).
+     *
+     * @param list<string> $shelves
+     */
+    public static function setShelves(PDO $pdo, int $bookId, array $shelves): void
+    {
+        foreach ($shelves as $shelf) {
+            $select = $pdo->prepare('SELECT id FROM custom_column_5 WHERE value = ?');
+            $select->execute([$shelf]);
+            $valueId = $select->fetchColumn();
+            if ($valueId === false) {
+                $pdo->prepare('INSERT INTO custom_column_5 (value) VALUES (?)')->execute([$shelf]);
+                $valueId = (int) $pdo->lastInsertId();
+            }
+            $pdo->prepare('INSERT OR IGNORE INTO books_custom_column_5_link (book, value) VALUES (?, ?)')
+                ->execute([$bookId, (int) $valueId]);
+        }
     }
 
     /**

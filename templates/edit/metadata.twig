@@ -43,6 +43,12 @@
                 <label for="tags">Tags <span style="font-weight:400; color:#666;">— séparés par des virgules</span></label>
                 <input type="text" id="tags" name="tags" value="{{ values.tags }}">
             </p>
+            {% for cc in customColumns|default([]) %}
+                <p>
+                    <label for="{{ cc.column.formField }}">{{ cc.column.name }} <span style="font-weight:400; color:#666;">— séparées par des virgules</span></label>
+                    <input type="text" id="{{ cc.column.formField }}" name="{{ cc.column.formField }}" value="{{ cc.value }}">
+                </p>
+            {% endfor %}
             <p style="display:flex; gap:1rem;">
                 <span style="flex:1;">
                     <label for="languages">Langue(s) <span style="font-weight:400; color:#666;">— codes ISO, ex. fra, eng</span></label>

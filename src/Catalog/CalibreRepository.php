@@ -121,6 +121,50 @@ final class CalibreRepository
         return array_map($this->hydrateSummary(...), $statement->fetchAll());
     }
 
+    /**
+     * Nombre de livres visibles portant une valeur donnée d'une colonne perso normalisée (§7.1).
+     * $columnId provient d'une colonne découverte (entier de confiance) : interpolation sûre.
+     */
+    public function countByCustomValue(int $columnId, string $value, CatalogFilter $filter): int
+    {
+        $link = 'books_custom_column_' . $columnId . '_link';
+        $valueTable = 'custom_column_' . $columnId;
+        $fragment = $filter->sqlFragment();
+
+        $statement = $this->connection->prepare(
+            "SELECT COUNT(DISTINCT books.id) FROM books "
+            . "JOIN {$link} ccl ON ccl.book = books.id "
+            . "JOIN {$valueTable} ccv ON ccv.id = ccl.value "
+            . "WHERE ccv.value = ? AND ({$fragment['sql']})",
+        );
+        $statement->execute([$value, ...$fragment['params']]);
+
+        return (int) $statement->fetchColumn();
+    }
+
+    /**
+     * Livres visibles portant une valeur donnée d'une colonne perso normalisée, en projection légère.
+     *
+     * @return list<BookSummary>
+     */
+    public function listByCustomValue(int $columnId, string $value, int $limit, int $offset, CatalogFilter $filter): array
+    {
+        $link = 'books_custom_column_' . $columnId . '_link';
+        $valueTable = 'custom_column_' . $columnId;
+        $fragment = $filter->sqlFragment();
+
+        $statement = $this->connection->prepare(
+            $this->summarySelect()
+            . " JOIN {$link} ccl ON ccl.book = books.id"
+            . " JOIN {$valueTable} ccv ON ccv.id = ccl.value"
+            . " WHERE ccv.value = ? AND ({$fragment['sql']})"
+            . ' GROUP BY books.id ORDER BY books.timestamp DESC LIMIT ? OFFSET ?',
+        );
+        $statement->execute([$value, ...$fragment['params'], $limit, $offset]);
+
+        return array_map($this->hydrateSummary(...), $statement->fetchAll());
+    }
+
     public function findById(int $id, CatalogFilter $filter): ?Book
     {
         $fragment = $filter->sqlFragment();

@@ -88,6 +88,7 @@ try {
     $twig->addGlobal('currentUser', $authContext->user());
 
     $books = new CalibreRepository($connection->calibre());
+    $customColumns = new \App\Catalog\CustomColumnRepository($connection->calibre());
     $covers = new CoverService(
         $libraryDirectory,
         $config->resolvePath('var/cache/covers'),
@@ -99,6 +100,11 @@ try {
     $catalogController = new CatalogController($books, $authContext, $request, $twig);
     $router->get('/', $catalogController->index(...));
     $router->get('/search', $catalogController->search(...));
+
+    // Navigation par colonne perso « étagère » (§7.1).
+    $shelfController = new \App\Controller\Catalog\ShelfController($customColumns, $books, $authContext, $request, $twig);
+    $router->get('/shelves', $shelfController->index(...));
+    $router->get('/shelf', $shelfController->browse(...));
 
     $mailer = new MailerService(
         $config->get('MAIL_HOST'),
@@ -117,7 +123,7 @@ try {
 
     $tasks = new \App\Task\TaskRepository($connection->app());
 
-    $bookController = new BookController($books, $covers, $mailer, $authContext, $request, $twig, $libraryDirectory, $cloudConvertEnabled, $kepubifyEnabled);
+    $bookController = new BookController($books, $covers, $mailer, $authContext, $request, $twig, $libraryDirectory, $cloudConvertEnabled, $kepubifyEnabled, $customColumns);
     $router->get('/book/{id}', $bookController->show(...));
     $router->get('/cover/{id}', $bookController->cover(...));
     $router->get('/download/{id}/{format}', $bookController->download(...));
@@ -135,6 +141,7 @@ try {
         $authContext,
         $request,
         $twig,
+        $customColumns,
     );
     $router->get('/upload', $editController->uploadForm(...));
     $router->post('/upload', $editController->upload(...));

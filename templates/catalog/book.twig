@@ -18,6 +18,11 @@
             {% if book.publisher %}<p>{{ book.publisher }}</p>{% endif %}
             {% if book.rating %}<p>Note : {{ book.rating // 2 }}/5</p>{% endif %}
             {% if book.tags is not empty %}<p>Tags : {{ book.tags|join(', ') }}</p>{% endif %}
+            {% for shelf in shelves|default([]) %}
+                <p>{{ shelf.name }} :
+                    {% for value in shelf.values %}<a href="/shelf?col={{ shelf.columnId }}&amp;value={{ value|url_encode }}">{{ value }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+                </p>
+            {% endfor %}
             {% if book.languages is not empty %}<p>Langue(s) : {{ book.languages|join(', ') }}</p>{% endif %}
 
             {% if book.identifiers is not empty %}

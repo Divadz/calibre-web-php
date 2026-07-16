@@ -1,0 +1,11 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ column.name }} : {{ value }}{% endblock %}
+
+{% block body %}
+    <p><a href="/shelf">← Toutes les étagères</a></p>
+    <h1>{{ column.name }} : {{ value }}</h1>
+
+    {% include 'catalog/_book_grid.twig' %}
+    {% include 'catalog/_pagination.twig' with {'extraQuery': '&col=' ~ column.id ~ '&value=' ~ value|url_encode} %}
+{% endblock %}

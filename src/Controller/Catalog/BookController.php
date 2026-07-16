@@ -12,6 +12,7 @@ use App\Catalog\BookFormat;
 use App\Catalog\CalibreRepository;
 use App\Catalog\CatalogFilter;
 use App\Catalog\CoverService;
+use App\Catalog\CustomColumnRepository;
 use App\Catalog\FormatExtensions;
 use App\Catalog\MimeTypes;
 use App\Http\FileResponse;
@@ -36,6 +37,7 @@ final class BookController
         private readonly string $libraryDirectory,
         private readonly bool $cloudConvertEnabled = false,
         private readonly bool $kepubifyEnabled = false,
+        private readonly ?CustomColumnRepository $customColumns = null,
     ) {
     }
 
@@ -59,7 +61,32 @@ final class BookController
             'canConvertAzw3' => $this->cloudConvertEnabled && !$book->hasFormat('AZW3'),
             'canConvertKepub' => $this->kepubifyEnabled && $book->hasFormat('EPUB') && !$book->hasFormat('KEPUB'),
             'convertStatus' => $this->request->query['convert'] ?? null,
+            // Colonnes perso « étagère » (§7.1) : chaque valeur pointe vers la navigation par étagère.
+            'shelves' => $this->shelvesFor($book->id),
         ]));
+    }
+
+    /**
+     * Valeurs des colonnes perso « étagère » d'un livre, groupées par colonne (vide si aucune
+     * colonne perso dans la bibliothèque).
+     *
+     * @return list<array{columnId: int, name: string, values: list<string>}>
+     */
+    private function shelvesFor(int $bookId): array
+    {
+        if ($this->customColumns === null) {
+            return [];
+        }
+
+        $groups = [];
+        foreach ($this->customColumns->supportedColumns() as $column) {
+            $values = $this->customColumns->valuesForBook($column, $bookId);
+            if ($values !== []) {
+                $groups[] = ['columnId' => $column->id, 'name' => $column->name, 'values' => $values];
+            }
+        }
+
+        return $groups;
     }
 
     public function cover(string $id): Sendable

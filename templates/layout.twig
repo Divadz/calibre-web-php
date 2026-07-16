@@ -22,7 +22,7 @@
 <nav>
     <span>
         <a href="/" style="font-weight: 600;">Bibliothèque</a>
-        {% if currentUser %}· <a href="/search">Recherche</a>{% endif %}
+        {% if currentUser %}· <a href="/search">Recherche</a> · <a href="/shelves">Étagères</a>{% endif %}
         {% if currentUser and currentUser.hasRole(constant('App\\Auth\\Role::Upload')) %}· <a href="/upload">Ajouter un livre</a>{% endif %}
     </span>
     <span>

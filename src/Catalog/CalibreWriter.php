@@ -177,6 +177,94 @@ final class CalibreWriter
         return $this->sanitizeSegment($title . ' - ' . $author);
     }
 
+    /**
+     * Synchronise les valeurs d'une colonne perso normalisée multi-valeurs (« étagère », §7.1) pour
+     * un livre : purge ses liens, (re)crée les valeurs manquantes puis les liens, et nettoie les
+     * valeurs devenues orphelines (comme Calibre pour les tags). Respecte les triggers fkc_insert de
+     * la table de liaison (la valeur doit exister avant le lien). $column provient d'une colonne
+     * découverte (id entier de confiance) : noms de tables sûrs.
+     *
+     * @param list<string> $values
+     */
+    public function syncCustomColumnValues(CustomColumn $column, int $bookId, array $values): void
+    {
+        $values = $this->normalizeValues($values);
+        $valueTable = $column->valueTable();
+        $linkTable = $column->linkTable();
+
+        $this->connection->beginTransaction();
+        try {
+            $previous = $this->connection->prepare("SELECT value FROM {$linkTable} WHERE book = ?");
+            $previous->execute([$bookId]);
+            $previousValueIds = array_map(intval(...), $previous->fetchAll(PDO::FETCH_COLUMN));
+
+            $this->connection->prepare("DELETE FROM {$linkTable} WHERE book = ?")->execute([$bookId]);
+
+            foreach ($values as $value) {
+                $valueId = $this->findOrCreateCustomValue($valueTable, $value);
+                $this->connection->prepare("INSERT INTO {$linkTable} (book, value) VALUES (?, ?)")
+                    ->execute([$bookId, $valueId]);
+            }
+
+            // Valeurs qui ne sont plus référencées par aucun livre : supprimées (le trigger
+            // fkc_delete de la table de valeurs nettoie d'éventuels liens résiduels).
+            foreach ($previousValueIds as $valueId) {
+                $count = $this->connection->prepare("SELECT COUNT(*) FROM {$linkTable} WHERE value = ?");
+                $count->execute([$valueId]);
+                if ((int) $count->fetchColumn() === 0) {
+                    $this->connection->prepare("DELETE FROM {$valueTable} WHERE id = ?")->execute([$valueId]);
+                }
+            }
+
+            $this->connection->prepare('UPDATE books SET last_modified = ? WHERE id = ?')
+                ->execute([(new DateTimeImmutable())->format('Y-m-d H:i:sP'), $bookId]);
+
+            $this->connection->commit();
+        } catch (Throwable $exception) {
+            $this->connection->rollBack();
+            throw $exception;
+        }
+    }
+
+    private function findOrCreateCustomValue(string $valueTable, string $value): int
+    {
+        $select = $this->connection->prepare("SELECT id FROM {$valueTable} WHERE value = ?");
+        $select->execute([$value]);
+        $id = $select->fetchColumn();
+        if ($id !== false) {
+            return (int) $id;
+        }
+
+        // La table de valeurs a une colonne `link TEXT NOT NULL DEFAULT ''` (renseignée par Calibre).
+        $this->connection->prepare("INSERT INTO {$valueTable} (value) VALUES (?)")->execute([$value]);
+
+        return (int) $this->connection->lastInsertId();
+    }
+
+    /**
+     * Trim, retrait des vides, dédoublonnage insensible à la casse (la table de valeurs a une
+     * contrainte UNIQUE(value) COLLATE NOCASE).
+     *
+     * @param list<string> $values
+     * @return list<string>
+     */
+    private function normalizeValues(array $values): array
+    {
+        $seen = [];
+        foreach ($values as $value) {
+            $value = trim($value);
+            if ($value === '') {
+                continue;
+            }
+            $key = mb_strtolower($value);
+            if (!isset($seen[$key])) {
+                $seen[$key] = $value;
+            }
+        }
+
+        return array_values($seen);
+    }
+
     /** Positionne le drapeau has_cover (utilisé par le backfill de couvertures, §8.1). */
     public function setHasCover(int $bookId, bool $hasCover): void
     {
