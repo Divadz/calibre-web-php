@@ -12,6 +12,7 @@ use App\Catalog\BookFormat;
 use App\Catalog\CalibreRepository;
 use App\Catalog\CatalogFilter;
 use App\Catalog\CoverService;
+use App\Catalog\FormatExtensions;
 use App\Catalog\MimeTypes;
 use App\Http\FileResponse;
 use App\Http\HttpException;
@@ -33,6 +34,8 @@ final class BookController
         private readonly Request $request,
         private readonly Environment $twig,
         private readonly string $libraryDirectory,
+        private readonly bool $cloudConvertEnabled = false,
+        private readonly bool $kepubifyEnabled = false,
     ) {
     }
 
@@ -45,10 +48,17 @@ final class BookController
             throw HttpException::notFound('Livre introuvable.');
         }
 
+        $canSendToKindle = $this->mailer->isConfigured() && ($user->kindleEmail ?? '') !== '';
+
         return Response::html($this->twig->render('catalog/book.twig', [
             'book' => $book,
-            'canSendToKindle' => $this->mailer->isConfigured() && ($user->kindleEmail ?? '') !== '',
+            'canSendToKindle' => $canSendToKindle,
             'kindleStatus' => $this->request->query['kindle'] ?? null,
+            // Conversions (§8.x) : une option n'est proposée que si son moteur est configuré et que
+            // le format n'existe pas déjà. L'AZW3 peut être livré directement sur le Kindle.
+            'canConvertAzw3' => $this->cloudConvertEnabled && !$book->hasFormat('AZW3'),
+            'canConvertKepub' => $this->kepubifyEnabled && $book->hasFormat('EPUB') && !$book->hasFormat('KEPUB'),
+            'convertStatus' => $this->request->query['convert'] ?? null,
         ]));
     }
 
@@ -134,6 +144,6 @@ final class BookController
     {
         $safeTitle = preg_replace('/[\/\\\\:*?"<>|]/u', '_', $book->title) ?? $book->title;
 
-        return trim($safeTitle) . '.' . strtolower($bookFormat->format);
+        return trim($safeTitle) . FormatExtensions::forFormat($bookFormat->format);
     }
 }

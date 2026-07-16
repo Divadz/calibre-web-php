@@ -100,6 +100,83 @@ final class CalibreWriter
         return $bookId;
     }
 
+    /**
+     * Ajoute (ou remplace) un format à un livre existant à partir d'un fichier déjà produit
+     * (conversion KEPUB/AZW3, §8.x). Copie le fichier dans le dossier du livre sous le nom de
+     * base partagé par ses autres formats, puis enregistre la ligne `data`. Le fichier est écrit
+     * avant la transaction : en cas d'échec SQL, il est nettoyé (compensation).
+     */
+    public function addFormat(int $bookId, string $sourceFilePath, string $format): void
+    {
+        if (!is_file($sourceFilePath)) {
+            throw new RuntimeException("Fichier source introuvable : {$sourceFilePath}");
+        }
+
+        $format = strtoupper($format);
+        $path = $this->bookPath($bookId);
+        if ($path === null || $path === '') {
+            throw new RuntimeException("Livre introuvable : {$bookId}");
+        }
+
+        $base = $this->formatBaseName($bookId);
+        $size = filesize($sourceFilePath) ?: 0;
+        $now = (new DateTimeImmutable())->format('Y-m-d H:i:sP');
+
+        $bookDir = $this->bookDirectory($path);
+        $this->ensureDirectory($bookDir);
+        $destination = $bookDir . '/' . $base . FormatExtensions::forFormat($format);
+        if (!copy($sourceFilePath, $destination)) {
+            throw new RuntimeException('Échec de la copie du format converti dans la bibliothèque.');
+        }
+
+        $this->connection->beginTransaction();
+        try {
+            // data a une contrainte UNIQUE(book, format) : on remplace un format homonyme éventuel.
+            $this->connection->prepare('DELETE FROM data WHERE book = ? AND format = ?')->execute([$bookId, $format]);
+            $this->connection->prepare('INSERT INTO data (book, format, uncompressed_size, name) VALUES (?, ?, ?, ?)')
+                ->execute([$bookId, $format, $size, $base]);
+            $this->connection->prepare('UPDATE books SET last_modified = ? WHERE id = ?')->execute([$now, $bookId]);
+            $this->connection->commit();
+        } catch (Throwable $exception) {
+            $this->connection->rollBack();
+            @unlink($destination);
+            throw $exception;
+        }
+    }
+
+    /**
+     * Nom de fichier de base d'un livre (sans extension), partagé par tous ses formats comme le
+     * fait Calibre. On reprend celui d'un format existant ; à défaut on le recompose « titre - auteur ».
+     */
+    private function formatBaseName(int $bookId): string
+    {
+        $existing = $this->connection->prepare('SELECT name FROM data WHERE book = ? LIMIT 1');
+        $existing->execute([$bookId]);
+        $name = $existing->fetchColumn();
+        if ($name !== false && (string) $name !== '') {
+            return (string) $name;
+        }
+
+        $statement = $this->connection->prepare(
+            <<<'SQL'
+            SELECT books.title, authors.name AS author
+            FROM books
+            LEFT JOIN books_authors_link ON books_authors_link.book = books.id
+            LEFT JOIN authors ON authors.id = books_authors_link.author
+            WHERE books.id = ?
+            ORDER BY books_authors_link.id
+            LIMIT 1
+            SQL,
+        );
+        $statement->execute([$bookId]);
+        $row = $statement->fetch();
+
+        $title = (string) ($row['title'] ?? 'Unknown');
+        $author = (string) ($row['author'] ?? 'Unknown');
+
+        return $this->sanitizeSegment($title . ' - ' . $author);
+    }
+
     /** Positionne le drapeau has_cover (utilisé par le backfill de couvertures, §8.1). */
     public function setHasCover(int $bookId, bool $hasCover): void
     {

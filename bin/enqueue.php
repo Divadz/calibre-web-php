@@ -8,6 +8,7 @@ declare(strict_types=1);
  *   /usr/bin/php8.5-cli bin/enqueue.php cleanup
  *   /usr/bin/php8.5-cli bin/enqueue.php cover-backfill '{"limit":500}'
  *   /usr/bin/php8.5-cli bin/enqueue.php thumbnails
+ *   /usr/bin/php8.5-cli bin/enqueue.php convert '{"book_id":2,"to_format":"KEPUB","provider":"kepubify"}'
  *
  * Exemple de planification crontab (worker toutes les minutes, tâches récurrentes plus espacées) :
  *   * * * * *   /usr/bin/php8.5-cli /abs/bin/worker.php
@@ -22,7 +23,7 @@ use App\Task\TaskRepository;
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 $type = $argv[1] ?? '';
-$allowed = ['cleanup', 'cover-backfill', 'thumbnails'];
+$allowed = ['cleanup', 'cover-backfill', 'thumbnails', 'convert'];
 
 if (!in_array($type, $allowed, true)) {
     fwrite(STDERR, "Usage : php bin/enqueue.php <type> [payload-json]\n");

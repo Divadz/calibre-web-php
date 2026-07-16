@@ -15,9 +15,9 @@ final class BookFormat
     ) {
     }
 
-    /** Chemin relatif au dossier du livre, ex. "Sample Book.epub". */
+    /** Chemin relatif au dossier du livre, ex. "Sample Book.epub" (ou ".kepub.epub" pour un KEPUB). */
     public function filename(): string
     {
-        return $this->name . '.' . strtolower($this->format);
+        return $this->name . FormatExtensions::forFormat($this->format);
     }
 }

@@ -15,6 +15,11 @@ final class HttpException extends RuntimeException
         parent::__construct($message);
     }
 
+    public static function badRequest(string $message = 'Requête invalide.'): self
+    {
+        return new self(400, $message);
+    }
+
     public static function unauthorized(string $message = 'Authentification requise.'): self
     {
         return new self(401, $message);

@@ -106,11 +106,21 @@ try {
         $config->get('MAIL_FROM_NAME', 'Calibre-Web PHP') ?? 'Calibre-Web PHP',
     );
 
-    $bookController = new BookController($books, $covers, $mailer, $authContext, $request, $twig, $libraryDirectory);
+    // Moteurs de conversion configurés (§8.x) : une option d'UI n'apparaît que si son moteur l'est.
+    $cloudConvertEnabled = ($config->get('CLOUDCONVERT_API_KEY', '') ?? '') !== '';
+    $kepubifyBinary = $config->get('KEPUBIFY_BINARY_PATH');
+    $kepubifyEnabled = $kepubifyBinary !== null && $kepubifyBinary !== '' && is_file($config->resolvePath($kepubifyBinary));
+
+    $tasks = new \App\Task\TaskRepository($connection->app());
+
+    $bookController = new BookController($books, $covers, $mailer, $authContext, $request, $twig, $libraryDirectory, $cloudConvertEnabled, $kepubifyEnabled);
     $router->get('/book/{id}', $bookController->show(...));
     $router->get('/cover/{id}', $bookController->cover(...));
     $router->get('/download/{id}/{format}', $bookController->download(...));
     $router->post('/book/{id}/send-to-kindle/{format}', $bookController->sendToKindle(...));
+
+    $conversionController = new \App\Controller\Conversion\ConversionController($books, $tasks, $authContext, $request);
+    $router->post('/book/{id}/convert', $conversionController->convert(...));
 
     $writer = new CalibreWriter($connection->calibre(), $libraryDirectory);
     $editController = new EditBookController(
@@ -165,7 +175,7 @@ try {
     $router->post('/admin/users/{id}/kobo-token/generate', $userController->generateKoboToken(...));
     $router->post('/admin/users/{id}/delete', $userController->delete(...));
 
-    $taskController = new TaskController(new \App\Task\TaskRepository($connection->app()), $authContext, $request, $twig);
+    $taskController = new TaskController($tasks, $authContext, $request, $twig);
     $router->get('/admin/tasks', $taskController->index(...));
     $router->post('/admin/tasks/enqueue', $taskController->enqueue(...));
 

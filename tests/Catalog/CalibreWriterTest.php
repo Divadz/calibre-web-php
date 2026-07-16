@@ -168,6 +168,60 @@ final class CalibreWriterTest extends TestCase
         self::assertSame(1, (int) $this->pdo->query("SELECT COUNT(*) FROM authors WHERE name = 'Frank Herbert'")->fetchColumn());
     }
 
+    #[Test]
+    public function addFormatCopiesFileWithSharedBaseNameAndRegistersDataRow(): void
+    {
+        $bookId = $this->writer->create($this->sampleMeta(), $this->sampleSourceFile(), 'EPUB');
+        $book = $this->repository->findById($bookId, CatalogFilter::none());
+        self::assertNotNull($book);
+        $base = $book->formats[0]->name;
+
+        $azw3 = $this->libraryDir . '/converted.azw3';
+        file_put_contents($azw3, 'fake azw3 payload');
+        $this->writer->addFormat($bookId, $azw3, 'AZW3');
+
+        $updated = $this->repository->findById($bookId, CatalogFilter::none());
+        self::assertNotNull($updated);
+        self::assertTrue($updated->hasFormat('AZW3'));
+        // Même nom de base que l'EPUB (comme Calibre), extension du format.
+        self::assertFileExists($this->libraryDir . '/' . $updated->path . '/' . $base . '.azw3');
+        self::assertSame(strlen('fake azw3 payload'), $updated->format('AZW3')?->uncompressedSize);
+    }
+
+    #[Test]
+    public function addFormatKepubUsesDoubleExtension(): void
+    {
+        $bookId = $this->writer->create($this->sampleMeta(), $this->sampleSourceFile(), 'EPUB');
+        $book = $this->repository->findById($bookId, CatalogFilter::none());
+        self::assertNotNull($book);
+        $base = $book->formats[0]->name;
+
+        $kepub = $this->libraryDir . '/converted.kepub.epub';
+        file_put_contents($kepub, 'fake kepub payload');
+        $this->writer->addFormat($bookId, $kepub, 'KEPUB');
+
+        // Reconnu par les liseuses Kobo uniquement avec la double extension .kepub.epub.
+        self::assertFileExists($this->libraryDir . '/' . $book->path . '/' . $base . '.kepub.epub');
+    }
+
+    #[Test]
+    public function addFormatReplacesAnExistingSameFormat(): void
+    {
+        $bookId = $this->writer->create($this->sampleMeta(), $this->sampleSourceFile(), 'EPUB');
+
+        $first = $this->libraryDir . '/a.azw3';
+        file_put_contents($first, 'short');
+        $this->writer->addFormat($bookId, $first, 'AZW3');
+
+        $second = $this->libraryDir . '/b.azw3';
+        file_put_contents($second, 'a much longer payload than before');
+        $this->writer->addFormat($bookId, $second, 'AZW3');
+
+        self::assertSame(1, (int) $this->pdo->query("SELECT COUNT(*) FROM data WHERE book = {$bookId} AND format = 'AZW3'")->fetchColumn());
+        $book = $this->repository->findById($bookId, CatalogFilter::none());
+        self::assertSame(strlen('a much longer payload than before'), $book?->format('AZW3')?->uncompressedSize);
+    }
+
     private function sampleMeta(): BookMetadata
     {
         return BookMetadata::create(title: 'The Hobbit', authors: ['John Ronald Reuel Tolkien']);

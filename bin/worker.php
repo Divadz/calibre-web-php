@@ -13,13 +13,20 @@ declare(strict_types=1);
 
 use App\Auth\RemoteAuthTokenRepository;
 use App\Auth\SessionRepository;
+use App\Auth\UserRepository;
 use App\Catalog\CalibreRepository;
 use App\Catalog\CalibreWriter;
 use App\Catalog\CoverService;
 use App\Config\Config;
+use App\Conversion\CloudConvertProvider;
+use App\Conversion\ConversionProviderRegistry;
+use App\Conversion\CurlHttpClient;
+use App\Conversion\KepubifyProvider;
 use App\Database\Connection;
 use App\Logging\LoggerFactory;
+use App\Mail\MailerService;
 use App\Task\Handler\CleanupHandler;
+use App\Task\Handler\ConvertHandler;
 use App\Task\Handler\CoverBackfillHandler;
 use App\Task\Handler\ThumbnailBatchHandler;
 use App\Task\TaskRepository;
@@ -45,6 +52,32 @@ $books = new CalibreRepository($connection->calibre());
 $writer = new CalibreWriter($connection->calibre(), $libraryDirectory);
 $tasks = new TaskRepository($connection->app());
 
+// Moteurs de conversion (§8.x) : seuls ceux réellement configurés sont enregistrés. KEPUB via le
+// binaire kepubify auto-hébergé (GOMAXPROCS=1) ; AZW3 via l'API CloudConvert (Calibre hors quota).
+$conversionTemp = $config->resolvePath('var/tmp/conversions');
+$providers = [];
+$kepubifyBinary = $config->get('KEPUBIFY_BINARY_PATH');
+if ($kepubifyBinary !== null && $kepubifyBinary !== '' && is_file($config->resolvePath($kepubifyBinary))) {
+    $providers[] = new KepubifyProvider($config->resolvePath($kepubifyBinary), $conversionTemp);
+}
+$cloudConvertKey = $config->get('CLOUDCONVERT_API_KEY', '') ?? '';
+if ($cloudConvertKey !== '') {
+    $cloudConvertBaseUrl = $config->getBool('CLOUDCONVERT_SANDBOX')
+        ? 'https://api.sandbox.cloudconvert.com/v2'
+        : 'https://api.cloudconvert.com/v2';
+    $providers[] = new CloudConvertProvider(new CurlHttpClient(), $cloudConvertKey, $conversionTemp, $cloudConvertBaseUrl);
+}
+
+$mailer = new MailerService(
+    $config->get('MAIL_HOST'),
+    $config->get('MAIL_PORT') !== null ? (int) $config->get('MAIL_PORT') : null,
+    $config->get('MAIL_USERNAME'),
+    $config->get('MAIL_PASSWORD'),
+    $config->get('MAIL_ENCRYPTION', 'tls') ?? 'tls',
+    $config->get('MAIL_FROM_ADDRESS', 'no-reply@example.test') ?? 'no-reply@example.test',
+    $config->get('MAIL_FROM_NAME', 'Calibre-Web PHP') ?? 'Calibre-Web PHP',
+);
+
 $runner = new TaskRunner(
     $tasks,
     [
@@ -55,6 +88,14 @@ $runner = new TaskRunner(
         ),
         new CoverBackfillHandler($books, MetadataExtractorRegistry::default(), $covers, $writer, $libraryDirectory),
         new ThumbnailBatchHandler($books, $covers),
+        new ConvertHandler(
+            $books,
+            $writer,
+            new ConversionProviderRegistry($providers),
+            $libraryDirectory,
+            $mailer,
+            new UserRepository($connection->app()),
+        ),
     ],
     $logger,
 );

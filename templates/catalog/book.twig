@@ -28,6 +28,8 @@
 
             {% if kindleStatus == 'sent' %}<p class="success" style="color: #1a6636;">Envoyé vers votre Kindle.</p>{% endif %}
             {% if kindleStatus == 'error' %}<p class="error">Échec de l'envoi vers Kindle.</p>{% endif %}
+            {% if convertStatus == 'queued' %}<p class="success" style="color: #1a6636;">Conversion planifiée : le nouveau format apparaîtra d'ici une à deux minutes (recharger la page).</p>{% endif %}
+            {% if convertStatus == 'exists' %}<p>Ce format est déjà disponible pour ce livre.</p>{% endif %}
 
             <p>
                 {% for format in book.formats %}
@@ -39,6 +41,32 @@
                     {% endif %}
                 {% endfor %}
             </p>
+
+            {% if canConvertAzw3 or canConvertKepub %}
+                <div style="margin-top: 1rem; padding: 0.75rem 1rem; border: 1px solid #ddd; border-radius: 4px;">
+                    <strong>Préparer un format liseuse</strong>
+                    {% if canConvertAzw3 %}
+                        <form method="post" action="/book/{{ book.id }}/convert" style="margin-top: 0.5rem;">
+                            <input type="hidden" name="to_format" value="AZW3">
+                            <button type="submit">Convertir en AZW3 (Kindle)</button>
+                            {% if canSendToKindle %}
+                                <label style="margin-left: 0.5rem;">
+                                    <input type="checkbox" name="deliver_to_kindle" value="1"> et envoyer sur mon Kindle
+                                </label>
+                            {% endif %}
+                        </form>
+                    {% endif %}
+                    {% if canConvertKepub %}
+                        <form method="post" action="/book/{{ book.id }}/convert" style="margin-top: 0.5rem;">
+                            <input type="hidden" name="to_format" value="KEPUB">
+                            <button type="submit">Convertir en KEPUB (Kobo)</button>
+                        </form>
+                    {% endif %}
+                    <p style="margin: 0.5rem 0 0; color: #666; font-size: 0.9em;">
+                        La conversion s'exécute en arrière-plan ; l'AZW3 offre un meilleur rendu Kindle que l'envoi de l'EPUB (converti par Amazon).
+                    </p>
+                </div>
+            {% endif %}
 
             {% if book.comment %}
                 {# Pas de |raw : le champ "comments" de Calibre contient du HTML non fiable
