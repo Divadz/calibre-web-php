@@ -27,6 +27,23 @@ final class ExternalMetadata
         public readonly array $categories = [],
         public readonly ?string $thumbnailUrl = null,
         public readonly array $identifiers = [],
+        public readonly ?string $source = null,
     ) {
+    }
+
+    /** Copie en renseignant la source (nom du fournisseur) pour l'affichage des candidats. */
+    public function withSource(string $source): self
+    {
+        return new self(
+            $this->title,
+            $this->authors,
+            $this->publisher,
+            $this->publishedDate,
+            $this->description,
+            $this->categories,
+            $this->thumbnailUrl,
+            $this->identifiers,
+            $source,
+        );
     }
 }

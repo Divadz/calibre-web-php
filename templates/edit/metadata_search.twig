@@ -6,7 +6,7 @@
     <p><a href="/book/{{ book.id }}/edit">← Retour à l'édition</a></p>
 
     <h1>Rechercher des métadonnées en ligne</h1>
-    <p style="color:#666;">Source : {{ source }}. Choisissez un résultat pour pré-remplir le formulaire d'édition (rien n'est enregistré tant que vous ne validez pas).</p>
+    <p style="color:#666;">Sources interrogées : {{ source }}. Choisissez un résultat pour pré-remplir le formulaire d'édition (rien n'est enregistré tant que vous ne validez pas).</p>
 
     <form method="get" action="/book/{{ book.id }}/metadata/search" style="margin:1rem 0;">
         <input type="text" name="q" value="{{ query != '' ? query : defaultQuery }}"
@@ -24,6 +24,7 @@
                         <img src="{{ c.meta.thumbnailUrl }}" alt="" style="width:70px; height:auto; border-radius:3px; background:#eee;">
                     {% endif %}
                     <div style="flex:1; min-width:0;">
+                        {% if c.meta.source %}<span style="display:inline-block; font-size:0.7em; text-transform:uppercase; letter-spacing:0.05em; background:#eef; color:#446; border-radius:3px; padding:0.1rem 0.4rem; margin-bottom:0.2rem;">{{ c.meta.source }}</span><br>{% endif %}
                         <strong>{{ c.meta.title }}</strong><br>
                         <span style="color:#444;">
                             {{ c.meta.authors|join(', ') }}{% if c.meta.publisher %} — {{ c.meta.publisher }}{% endif %}{% if c.meta.publishedDate %} ({{ c.meta.publishedDate }}){% endif %}

@@ -165,18 +165,23 @@ try {
     $router->post('/book/{id}/edit', $editController->update(...));
     $router->post('/book/{id}/delete', $editController->delete(...));
 
-    // Recherche de métadonnées externes (§7.1) : Open Library sans clé (fiable par défaut), et Google
-    // Books en priorité SI une clé API est configurée (sinon Google renvoie 429 sur le quota mutualisé).
+    // Recherche de métadonnées externes (§7.1) : on agrège plusieurs sources sans clé (MangaDex pour
+    // les mangas, BnF pour les livres FR, Open Library en repli généraliste) et Google Books en plus
+    // SI une clé API est configurée (sans clé, Google renvoie 429 sur le quota mutualisé). Chaque
+    // candidat est étiqueté par sa source pour que l'utilisateur choisisse dans une bibliothèque mixte.
     $metadataHttp = new \App\Conversion\CurlHttpClient();
     $googleBooksKey = $config->get('GOOGLE_BOOKS_API_KEY', '') ?? '';
-    $metadataProviders = [];
+    $metadataProviders = [
+        new \App\Metadata\MangaDexProvider($metadataHttp),
+        new \App\Metadata\BnfProvider($metadataHttp),
+    ];
     if ($googleBooksKey !== '') {
         $metadataProviders[] = new \App\Metadata\GoogleBooksProvider($metadataHttp, $googleBooksKey);
     }
     $metadataProviders[] = new \App\Metadata\OpenLibraryProvider($metadataHttp);
     $externalMetadataController = new \App\Controller\Metadata\ExternalMetadataController(
         $books,
-        new \App\Metadata\ChainMetadataProvider(...$metadataProviders),
+        new \App\Metadata\AggregateMetadataProvider(...$metadataProviders),
         $authContext,
         $request,
         $twig,
