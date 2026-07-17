@@ -11,6 +11,11 @@ RewriteEngine On
 # Bloque l'accès direct aux dossiers applicatifs qui ne doivent jamais être servis tels quels
 RewriteRule ^(src|vendor|database|var|bin|templates)(/|$) - [F,L]
 
+# Assets statiques (CSS, images…) : /assets/... vit physiquement sous /public/assets/...
+# Réécriture EXPLICITE (cible absolue) car le test -f générique plus bas échoue sur ce contrat
+# (dualité de montage /homepages vs /kunden — cf. DEPLOY.md). Constaté le 2026-07-17.
+RewriteRule ^assets/(.*)$ /public/assets/$1 [L]
+
 # Garde-fou anti-boucle : une requête déjà sous /public/ (donc déjà réécrite, ou legacy
 # repointage de docroot) ne doit plus être retraitée par les règles ci-dessous.
 RewriteCond %{REQUEST_URI} ^/public/
