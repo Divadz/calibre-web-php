@@ -25,7 +25,9 @@ final class BookFormValues
 
         return [
             'title' => $book->title,
+            'title_sort' => $book->titleSort,
             'authors' => implode(' & ', $book->authorNames()),
+            'author_sort' => $book->authorSort,
             'series' => $book->series?->name ?? '',
             'series_index' => $book->series !== null
                 ? rtrim(rtrim(number_format($book->seriesIndex ?? 1.0, 2, '.', ''), '0'), '.')
@@ -52,7 +54,9 @@ final class BookFormValues
 
         return [
             'title' => $meta->title,
+            'title_sort' => '', // recalculé automatiquement (title_sort) à l'enregistrement
             'authors' => implode(' & ', $meta->authors),
+            'author_sort' => '',
             'series' => '',
             'series_index' => '',
             'publisher' => $meta->publisher ?? '',

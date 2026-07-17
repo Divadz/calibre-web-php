@@ -35,6 +35,10 @@ final class Book
         public readonly DateTimeImmutable $timestamp,
         public readonly ?DateTimeImmutable $pubdate,
         public readonly DateTimeImmutable $lastModified,
+        /** Clé de tri du titre (`books.sort`) et des auteurs (`books.author_sort`) — distinctes de
+            l'affichage, éditables séparément (§5.6). Vides si non chargées. */
+        public readonly string $titleSort = '',
+        public readonly string $authorSort = '',
     ) {
     }
 

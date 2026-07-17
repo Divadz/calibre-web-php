@@ -84,12 +84,16 @@ final class BookFormValuesTest extends TestCase
             timestamp: new DateTimeImmutable(),
             pubdate: new DateTimeImmutable('1965-08-01'),
             lastModified: new DateTimeImmutable(),
+            titleSort: 'Dune',
+            authorSort: 'Herbert, Frank',
         );
 
         $values = BookFormValues::fromBook($book);
 
         self::assertSame('Dune', $values['title']);
+        self::assertSame('Dune', $values['title_sort']);
         self::assertSame('Frank Herbert', $values['authors']);
+        self::assertSame('Herbert, Frank', $values['author_sort']);
         self::assertSame('Dune', $values['series']);
         self::assertSame('1', $values['series_index']);
         self::assertSame('SF, Classique', $values['tags']);

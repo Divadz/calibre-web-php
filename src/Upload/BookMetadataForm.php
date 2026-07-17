@@ -38,6 +38,8 @@ final class BookMetadataForm
             comment: self::stringOrNull($post, 'comment'),
             identifiers: self::identifiers(self::string($post, 'identifiers')),
             pubdate: self::date(self::string($post, 'pubdate')),
+            titleSort: self::stringOrNull($post, 'title_sort'),
+            authorSort: self::stringOrNull($post, 'author_sort'),
         );
     }
 

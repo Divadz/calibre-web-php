@@ -297,12 +297,21 @@ final class CalibreWriter
             );
             $update->execute([
                 'title' => $meta->title,
-                'author_sort' => CalibreFunctions::authorSort($meta->authors[0]),
+                // author_sort n'est régi par aucun trigger : la valeur saisie (ou le calcul par
+                // défaut) est écrite directement.
+                'author_sort' => $meta->authorSort ?? CalibreFunctions::authorSort($meta->authors[0]),
                 'series_index' => $meta->seriesIndex,
                 'last_modified' => $now,
                 'pubdate' => $pubdate,
                 'id' => $bookId,
             ]);
+
+            // Tri du titre (books.sort) : le trigger books_update_trg vient de le recalculer via
+            // title_sort() SI le titre a changé. On le fixe ensuite dans un UPDATE qui ne touche PAS
+            // au titre — sa condition OLD.title <> NEW.title est alors fausse, donc le trigger ne
+            // l'écrase pas. Permet de conserver une clé de tri saisie manuellement (§5.6).
+            $titleSort = $meta->titleSort ?? CalibreFunctions::titleSort($meta->title);
+            $this->connection->prepare('UPDATE books SET sort = ? WHERE id = ?')->execute([$titleSort, $bookId]);
 
             $this->syncAllMetadata($bookId, $meta);
             $this->cleanupOrphans($oldLinks);

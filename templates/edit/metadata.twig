@@ -19,13 +19,25 @@
         </div>
 
         <form method="post" action="/book/{{ book.id }}/edit">
-            <div class="field">
-                <label for="title">{{ 'Titre'|trans }}</label>
-                <input type="text" id="title" name="title" value="{{ values.title }}" required>
+            <div class="field-row">
+                <div class="field" style="flex:2;">
+                    <label for="title">{{ 'Titre'|trans }}</label>
+                    <input type="text" id="title" name="title" value="{{ values.title }}" required>
+                </div>
+                <div class="field">
+                    <label for="title_sort">{{ 'Tri du titre'|trans }} <span class="muted">— {{ 'vide = auto'|trans }}</span></label>
+                    <input type="text" id="title_sort" name="title_sort" value="{{ values.title_sort }}">
+                </div>
             </div>
-            <div class="field">
-                <label for="authors">{{ 'Auteur(s)'|trans }} <span class="muted">— {{ 'séparés par «&nbsp;&amp;&nbsp;»'|trans }}</span></label>
-                <input type="text" id="authors" name="authors" value="{{ values.authors }}">
+            <div class="field-row">
+                <div class="field" style="flex:2;">
+                    <label for="authors">{{ 'Auteur(s)'|trans }} <span class="muted">— {{ 'séparés par «&nbsp;&amp;&nbsp;»'|trans }}</span></label>
+                    <input type="text" id="authors" name="authors" value="{{ values.authors }}">
+                </div>
+                <div class="field">
+                    <label for="author_sort">{{ 'Tri des auteurs'|trans }} <span class="muted">— {{ 'vide = auto'|trans }}</span></label>
+                    <input type="text" id="author_sort" name="author_sort" value="{{ values.author_sort }}">
+                </div>
             </div>
             <div class="field-row">
                 <div class="field" style="flex:2;">

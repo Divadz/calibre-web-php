@@ -127,6 +127,40 @@ final class CalibreWriterTest extends TestCase
     }
 
     #[Test]
+    public function updateMetadataHonorsExplicitSortOverrides(): void
+    {
+        $bookId = $this->writer->create($this->sampleMeta(), $this->sampleSourceFile(), 'EPUB');
+
+        // Titre modifié (le trigger recalculerait « New Title, A ») mais tri du titre imposé
+        // manuellement : l'override doit survivre au trigger books_update_trg.
+        $this->writer->updateMetadata($bookId, BookMetadata::create(
+            title: 'A New Title',
+            authors: ['Jane Doe'],
+            titleSort: 'Zzz tri manuel',
+            authorSort: 'Tri, Manuel',
+        ));
+
+        $row = $this->pdo->query("SELECT sort, author_sort FROM books WHERE id = {$bookId}")->fetch();
+        self::assertSame('Zzz tri manuel', $row['sort']);
+        self::assertSame('Tri, Manuel', $row['author_sort']);
+    }
+
+    #[Test]
+    public function updateMetadataFallsBackToComputedSortsWhenOverridesBlank(): void
+    {
+        $bookId = $this->writer->create($this->sampleMeta(), $this->sampleSourceFile(), 'EPUB');
+
+        $this->writer->updateMetadata($bookId, BookMetadata::create(
+            title: 'The Hobbit',
+            authors: ['John Ronald Reuel Tolkien'],
+        ));
+
+        $row = $this->pdo->query("SELECT sort, author_sort FROM books WHERE id = {$bookId}")->fetch();
+        self::assertSame('Hobbit, The', $row['sort']);
+        self::assertSame('Tolkien, John Ronald Reuel', $row['author_sort']);
+    }
+
+    #[Test]
     public function updateMetadataRemovesOrphanedAuthorsButKeepsSharedOnes(): void
     {
         $shared = $this->writer->create(BookMetadata::create('Book One', ['Shared Author', 'Lonely Author']), $this->sampleSourceFile(), 'EPUB');

@@ -217,7 +217,8 @@ final class CalibreRepository
     private function bookSelect(): string
     {
         return <<<'SQL'
-            SELECT books.id, books.title, books.path, books.has_cover, books.uuid,
+            SELECT books.id, books.title, books.sort AS title_sort, books.author_sort,
+                   books.path, books.has_cover, books.uuid,
                    books.timestamp, books.pubdate, books.series_index, books.last_modified,
                    series.id AS series_id, series.name AS series_name,
                    publishers.name AS publisher_name,
@@ -258,6 +259,8 @@ final class CalibreRepository
             timestamp: new DateTimeImmutable((string) $row['timestamp']),
             pubdate: $row['pubdate'] === null ? null : new DateTimeImmutable((string) $row['pubdate']),
             lastModified: new DateTimeImmutable((string) $row['last_modified']),
+            titleSort: (string) ($row['title_sort'] ?? ''),
+            authorSort: (string) ($row['author_sort'] ?? ''),
         );
     }
 

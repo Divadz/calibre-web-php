@@ -32,6 +32,9 @@ final class BookMetadata
         public readonly ?string $comment,
         public readonly array $identifiers,
         public readonly ?DateTimeImmutable $pubdate,
+        /** Clés de tri saisies manuellement ; null = recalcul automatique (title_sort / author_sort). */
+        public readonly ?string $titleSort = null,
+        public readonly ?string $authorSort = null,
     ) {
     }
 
@@ -55,6 +58,8 @@ final class BookMetadata
         ?string $comment = null,
         array $identifiers = [],
         ?DateTimeImmutable $pubdate = null,
+        ?string $titleSort = null,
+        ?string $authorSort = null,
     ): self {
         $title = trim($title);
         if ($title === '') {
@@ -82,6 +87,8 @@ final class BookMetadata
             comment: $comment,
             identifiers: self::cleanIdentifiers($identifiers),
             pubdate: $pubdate,
+            titleSort: self::nullIfBlank($titleSort),
+            authorSort: self::nullIfBlank($authorSort),
         );
     }
 
