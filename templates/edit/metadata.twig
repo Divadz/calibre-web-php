@@ -32,7 +32,7 @@
             <div class="field-row">
                 <div class="field" style="flex:2;">
                     <label for="authors">{{ 'Auteur(s)'|trans }} <span class="muted">— {{ 'séparés par « & »'|trans }}</span></label>
-                    <input type="text" id="authors" name="authors" value="{{ values.authors }}">
+                    <input type="text" id="authors" name="authors" value="{{ values.authors }}" data-suggest="authors" data-suggest-sep="&">
                 </div>
                 <div class="field">
                     <label for="author_sort">{{ 'Tri des auteurs'|trans }} <span class="muted">— {{ 'vide = auto'|trans }}</span></label>
@@ -42,7 +42,7 @@
             <div class="field-row">
                 <div class="field" style="flex:2;">
                     <label for="series">{{ 'Série'|trans }}</label>
-                    <input type="text" id="series" name="series" value="{{ values.series }}">
+                    <input type="text" id="series" name="series" value="{{ values.series }}" data-suggest="series">
                 </div>
                 <div class="field">
                     <label for="series_index">{{ 'N° dans la série'|trans }}</label>
@@ -51,11 +51,11 @@
             </div>
             <div class="field">
                 <label for="publisher">{{ 'Éditeur'|trans }}</label>
-                <input type="text" id="publisher" name="publisher" value="{{ values.publisher }}">
+                <input type="text" id="publisher" name="publisher" value="{{ values.publisher }}" data-suggest="publishers">
             </div>
             <div class="field">
                 <label for="tags">{{ 'Tags'|trans }} <span class="muted">— {{ 'séparés par des virgules'|trans }}</span></label>
-                <input type="text" id="tags" name="tags" value="{{ values.tags }}">
+                <input type="text" id="tags" name="tags" value="{{ values.tags }}" data-suggest="tags" data-suggest-sep=",">
             </div>
             {% for cc in customColumns|default([]) %}
                 <div class="field">
@@ -66,7 +66,7 @@
             <div class="field-row">
                 <div class="field">
                     <label for="languages">{{ 'Langue(s)'|trans }} <span class="muted">— {{ 'codes ISO, ex. fra, eng'|trans }}</span></label>
-                    <input type="text" id="languages" name="languages" value="{{ values.languages }}">
+                    <input type="text" id="languages" name="languages" value="{{ values.languages }}" data-suggest="languages" data-suggest-sep=",">
                 </div>
                 <div class="field">
                     <label for="rating">{{ 'Note'|trans }}</label>
@@ -104,4 +104,6 @@
             </form>
         </div>
     {% endif %}
+
+    <script src="{{ baseUrl }}/assets/js/suggest.js?v=1" defer></script>
 {% endblock %}

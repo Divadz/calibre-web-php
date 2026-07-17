@@ -189,6 +189,14 @@ try {
     $router->get('/book/{id}/metadata/search', $externalMetadataController->search(...));
     $router->post('/book/{id}/metadata/apply', $externalMetadataController->apply(...));
 
+    // Auto-complétion des champs d'édition (auteurs, série, éditeur, tags, langue) — §5.6.
+    $suggestController = new \App\Controller\Edit\SuggestController(
+        new \App\Catalog\SuggestionRepository($connection->calibre()),
+        $authContext,
+        $request,
+    );
+    $router->get('/api/suggest', $suggestController->suggest(...));
+
     $opdsController = new OpdsController($books, $authContext, $request, $twig);
     $router->get('/opds/', $opdsController->root(...));
     $router->get('/opds/search.xml', $opdsController->openSearchDescription(...));
@@ -254,6 +262,9 @@ try {
         // lui faut un vrai défi HTTP Basic Auth pour redemander les identifiants (§5.5).
         $response = Response::text('Authentification requise.', 401)
             ->withHeader('WWW-Authenticate', 'Basic realm="Calibre-Web PHP OPDS"');
+    } elseif ($exception->statusCode() === 401 && str_starts_with($request->path, '/api/')) {
+        // Les endpoints JSON (auto-complétion…) répondent en JSON, pas par une redirection HTML.
+        $response = Response::json(['error' => 'unauthorized'], 401);
     } elseif ($exception->statusCode() === 401 && !str_starts_with($request->path, '/ajax/')) {
         $response = Response::redirect('/login?next=' . rawurlencode($request->path));
     } else {
