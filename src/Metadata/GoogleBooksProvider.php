@@ -23,6 +23,7 @@ final class GoogleBooksProvider implements MetadataProvider
         private readonly string $endpoint = 'https://www.googleapis.com/books/v1/volumes',
         private readonly int $maxAttempts = 4,
         private readonly int $retryDelayMicros = 400_000,
+        private readonly ?string $languageRestriction = 'fr',
     ) {
     }
 
@@ -42,6 +43,11 @@ final class GoogleBooksProvider implements MetadataProvider
             . '?q=' . rawurlencode($query)
             . '&maxResults=' . max(1, min(20, $limit))
             . '&printType=books';
+        // Biais linguistique (§7.1) : Google géolocalise par IP serveur (Allemagne chez IONOS) et
+        // renvoie sinon des éditions allemandes ; on privilégie les éditions françaises.
+        if ($this->languageRestriction !== null && $this->languageRestriction !== '') {
+            $url .= '&langRestrict=' . rawurlencode($this->languageRestriction);
+        }
         if ($this->apiKey !== null && $this->apiKey !== '') {
             $url .= '&key=' . rawurlencode($this->apiKey);
         }

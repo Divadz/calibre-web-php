@@ -67,6 +67,28 @@ final class GoogleBooksProviderTest extends TestCase
     }
 
     #[Test]
+    public function biasesTowardsFrenchEditionsByDefault(): void
+    {
+        $http = new FakeHttpClient();
+        $http->queueSend(200, ['items' => []]);
+
+        (new GoogleBooksProvider($http, endpoint: 'https://api.test/volumes'))->search('foo');
+
+        self::assertStringContainsString('langRestrict=fr', $http->sends[0]['url']);
+    }
+
+    #[Test]
+    public function omitsLanguageRestrictionWhenDisabled(): void
+    {
+        $http = new FakeHttpClient();
+        $http->queueSend(200, ['items' => []]);
+
+        (new GoogleBooksProvider($http, endpoint: 'https://api.test/volumes', languageRestriction: null))->search('foo');
+
+        self::assertStringNotContainsString('langRestrict', $http->sends[0]['url']);
+    }
+
+    #[Test]
     public function appendsApiKeyToUrlWhenConfigured(): void
     {
         $http = new FakeHttpClient();
