@@ -21,6 +21,8 @@ final class GoogleBooksProvider implements MetadataProvider
         private readonly HttpClient $http,
         private readonly ?string $apiKey = null,
         private readonly string $endpoint = 'https://www.googleapis.com/books/v1/volumes',
+        private readonly int $maxAttempts = 4,
+        private readonly int $retryDelayMicros = 400_000,
     ) {
     }
 
@@ -44,12 +46,23 @@ final class GoogleBooksProvider implements MetadataProvider
             $url .= '&key=' . rawurlencode($this->apiKey);
         }
 
-        try {
-            $response = $this->http->send('GET', $url);
-        } catch (\Throwable) {
-            return [];
+        // L'API Google Books renvoie fréquemment des 503 « backendFailed » intermittents : on réessaie
+        // quelques fois sur erreur serveur (5xx) avec une courte temporisation croissante.
+        $response = null;
+        for ($attempt = 1; $attempt <= $this->maxAttempts; $attempt++) {
+            try {
+                $response = $this->http->send('GET', $url);
+            } catch (\Throwable) {
+                return [];
+            }
+            if ($response['status'] < 500) {
+                break;
+            }
+            if ($attempt < $this->maxAttempts && $this->retryDelayMicros > 0) {
+                usleep($this->retryDelayMicros * $attempt);
+            }
         }
-        if ($response['status'] >= 300) {
+        if ($response === null || $response['status'] >= 300) {
             return [];
         }
 

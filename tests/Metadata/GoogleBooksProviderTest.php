@@ -89,6 +89,36 @@ final class GoogleBooksProviderTest extends TestCase
     }
 
     #[Test]
+    public function retriesOnServerErrorThenSucceeds(): void
+    {
+        $http = new FakeHttpClient();
+        $http->queueSend(503, 'Service temporarily unavailable.');
+        $http->queueSend(503, 'Service temporarily unavailable.');
+        $http->queueSend(200, ['items' => [['volumeInfo' => ['title' => 'Enfin']]]]);
+
+        $provider = new GoogleBooksProvider($http, endpoint: 'https://api.test/volumes', retryDelayMicros: 0);
+        $results = $provider->search('anything');
+
+        self::assertCount(3, $http->sends); // 2 échecs + 1 succès
+        self::assertCount(1, $results);
+        self::assertSame('Enfin', $results[0]->title);
+    }
+
+    #[Test]
+    public function givesUpAfterMaxAttemptsOnPersistentServerError(): void
+    {
+        $http = new FakeHttpClient();
+        foreach (range(1, 4) as $ignored) {
+            $http->queueSend(503, 'Service temporarily unavailable.');
+        }
+
+        $provider = new GoogleBooksProvider($http, endpoint: 'https://api.test/volumes', retryDelayMicros: 0);
+
+        self::assertSame([], $provider->search('anything'));
+        self::assertCount(4, $http->sends); // maxAttempts par défaut
+    }
+
+    #[Test]
     public function returnsEmptyOnBlankQueryWithoutCallingHttp(): void
     {
         $http = new FakeHttpClient();
