@@ -3,25 +3,27 @@
 {% block title %}{{ 'Connexion'|trans }}{% endblock %}
 
 {% block body %}
-    <h1>{{ 'Connexion'|trans }}</h1>
+    <div class="auth">
+        <h1>{{ 'Connexion'|trans }}</h1>
 
-    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+        {% if error %}<p class="error">{{ error }}</p>{% endif %}
 
-    <form method="post" action="/login">
-        <input type="hidden" name="next" value="{{ next }}">
-        <p>
-            <label for="username">{{ "Nom d'utilisateur"|trans }}</label>
-            <input type="text" id="username" name="username" required autofocus>
-        </p>
-        <p>
-            <label for="password">{{ 'Mot de passe'|trans }}</label>
-            <input type="password" id="password" name="password" required>
-        </p>
-        <p>
-            <label><input type="checkbox" name="remember_me" value="1"> {{ 'Se souvenir de moi'|trans }}</label>
-        </p>
-        <p><button type="submit">{{ 'Se connecter'|trans }}</button></p>
-    </form>
+        <form method="post" action="/login">
+            <input type="hidden" name="next" value="{{ next }}">
+            <div class="field">
+                <label for="username">{{ "Nom d'utilisateur"|trans }}</label>
+                <input type="text" id="username" name="username" required autofocus>
+            </div>
+            <div class="field">
+                <label for="password">{{ 'Mot de passe'|trans }}</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+            <div class="field">
+                <label class="inline"><input type="checkbox" name="remember_me" value="1"> {{ 'Se souvenir de moi'|trans }}</label>
+            </div>
+            <button type="submit" class="btn--solid">{{ 'Se connecter'|trans }}</button>
+        </form>
 
-    <p><a href="/remote/login">{{ 'Se connecter sans mot de passe (Magic Link)'|trans }}</a></p>
+        <p class="alt"><a href="/remote/login">{{ 'Se connecter sans mot de passe (Magic Link)'|trans }}</a></p>
+    </div>
 {% endblock %}

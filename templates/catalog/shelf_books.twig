@@ -3,7 +3,7 @@
 {% block title %}{{ column.name }} : {{ value }}{% endblock %}
 
 {% block body %}
-    <p><a href="/shelf">← Toutes les étagères</a></p>
+    <a class="back-link" href="/shelves">← {{ 'Toutes les étagères'|trans }}</a>
     <h1>{{ column.name }} : {{ value }}</h1>
 
     {% include 'catalog/_book_grid.twig' %}

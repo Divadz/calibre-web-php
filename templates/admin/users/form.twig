@@ -1,65 +1,64 @@
 {% extends 'layout.twig' %}
 
-{% block title %}{{ user ? 'Modifier ' ~ user.username : 'Nouvel utilisateur' }}{% endblock %}
+{% block title %}{{ user ? 'Modifier'|trans ~ ' ' ~ user.username : 'Nouvel utilisateur'|trans }}{% endblock %}
 
 {% block body %}
-    <h1>{{ user ? 'Modifier ' ~ user.username : 'Nouvel utilisateur' }}</h1>
+    <h1>{{ user ? 'Modifier'|trans ~ ' ' ~ user.username : 'Nouvel utilisateur'|trans }}</h1>
 
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
 
     <form method="post" action="{{ user ? '/admin/users/' ~ user.id ~ '/edit' : '/admin/users/new' }}">
         {% if not user %}
-            <p>
-                <label for="username">Nom d'utilisateur</label>
+            <div class="field">
+                <label for="username">{{ "Nom d'utilisateur"|trans }}</label>
                 <input type="text" id="username" name="username" required>
-            </p>
+            </div>
         {% endif %}
-        <p>
-            <label for="email">Email (optionnel)</label>
+        <div class="field">
+            <label for="email">{{ 'Email (optionnel)'|trans }}</label>
             <input type="email" id="email" name="email" value="{{ user ? user.email : '' }}">
-        </p>
-        <p>
-            <label for="password">Mot de passe{{ user ? ' (laisser vide pour ne pas changer)' : '' }}</label>
+        </div>
+        <div class="field">
+            <label for="password">{{ 'Mot de passe'|trans }}{{ user ? ' (' ~ 'laisser vide pour ne pas changer'|trans ~ ')' : '' }}</label>
             <input type="password" id="password" name="password"{{ user ? '' : ' required' }}>
-        </p>
-        <p>
-            <label for="kindle_email">Email Kindle (optionnel — pour "Envoyer vers Kindle" sur les fiches livres)</label>
+        </div>
+        <div class="field">
+            <label for="kindle_email">{{ 'Email Kindle (optionnel — pour « Envoyer vers Kindle » sur les fiches livres)'|trans }}</label>
             <input type="email" id="kindle_email" name="kindle_email" value="{{ user ? user.kindleEmail : '' }}" placeholder="prenom@kindle.com">
-        </p>
-        <p>
-            <label for="locale">Langue</label>
+        </div>
+        <div class="field">
+            <label for="locale">{{ 'Langue'|trans }}</label>
             <input type="text" id="locale" name="locale" value="{{ user ? user.locale : 'fr' }}">
-        </p>
-        <p>
-            <label>Rôles</label>
-            {% for role in roles %}
-                <label style="font-weight: normal; display: inline-block; margin-right: 1rem;">
-                    <input type="checkbox" name="roles[]" value="{{ role.value }}"{{ user and user.hasRole(role) ? ' checked' : '' }}>
-                    {{ role.label() }}
-                </label>
-            {% endfor %}
-        </p>
-        <p>
-            <label for="allowed_tags">Tags autorisés (liste blanche, séparés par des virgules — vide = tout autoriser)</label>
+        </div>
+        <div class="field">
+            <label>{{ 'Rôles'|trans }}</label>
+            <div class="field-row">
+                {% for role in roles %}
+                    <label class="inline"><input type="checkbox" name="roles[]" value="{{ role.value }}"{{ user and user.hasRole(role) ? ' checked' : '' }}> {{ role.label() }}</label>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="field">
+            <label for="allowed_tags">{{ 'Tags autorisés (liste blanche, séparés par des virgules — vide = tout autoriser)'|trans }}</label>
             <input type="text" id="allowed_tags" name="allowed_tags" value="{{ user ? user.allowedTags|join(', ') : '' }}">
-        </p>
-        <p>
-            <label for="denied_tags">Tags interdits (séparés par des virgules)</label>
+        </div>
+        <div class="field">
+            <label for="denied_tags">{{ 'Tags interdits (séparés par des virgules)'|trans }}</label>
             <input type="text" id="denied_tags" name="denied_tags" value="{{ user ? user.deniedTags|join(', ') : '' }}">
-        </p>
-        <p><button type="submit">Enregistrer</button></p>
+        </div>
+        <button type="submit" class="btn--solid">{{ 'Enregistrer'|trans }}</button>
     </form>
 
     {% if user %}
-        <h2>Synchronisation Kobo</h2>
+        <h2>{{ 'Synchronisation Kobo'|trans }}</h2>
         {% if user.koboSyncToken %}
-            <p>Token actif. Sur la liseuse, configurer l'URL du store sur :</p>
+            <p>{{ 'Token actif. Sur la liseuse, configurer l’URL du store sur :'|trans }}</p>
             <p><code>{{ baseUrl }}/kobo/{{ user.koboSyncToken }}/</code></p>
         {% else %}
-            <p>Aucun token généré pour cet utilisateur.</p>
+            <p class="muted">{{ 'Aucun token généré pour cet utilisateur.'|trans }}</p>
         {% endif %}
-        <form method="post" action="/admin/users/{{ user.id }}/kobo-token/generate" onsubmit="return confirm('{{ user.koboSyncToken ? 'Regénérer le token invalidera la synchronisation existante sur la liseuse déjà configurée.' : 'Générer un nouveau token ?' }}');">
-            <button type="submit">{{ user.koboSyncToken ? 'Régénérer' : 'Générer' }} le token Kobo</button>
+        <form method="post" action="/admin/users/{{ user.id }}/kobo-token/generate" onsubmit="return confirm('{{ (user.koboSyncToken ? 'Regénérer le token invalidera la synchronisation existante sur la liseuse déjà configurée.' : 'Générer un nouveau token ?')|trans|e('js') }}');">
+            <button type="submit" class="btn btn--sm">{{ (user.koboSyncToken ? 'Régénérer' : 'Générer')|trans }} {{ 'le token Kobo'|trans }}</button>
         </form>
     {% endif %}
 {% endblock %}

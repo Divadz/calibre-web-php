@@ -1,46 +1,43 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Rechercher des métadonnées — {{ book.title }}{% endblock %}
+{% block title %}{{ 'Rechercher des métadonnées'|trans }} — {{ book.title }}{% endblock %}
 
 {% block body %}
-    <p><a href="/book/{{ book.id }}/edit">← Retour à l'édition</a></p>
+    <a class="back-link" href="/book/{{ book.id }}/edit">← {{ 'Retour à l’édition'|trans }}</a>
 
-    <h1>Rechercher des métadonnées en ligne</h1>
-    <p style="color:#666;">Sources interrogées : {{ source }}. Choisissez un résultat pour pré-remplir le formulaire d'édition (rien n'est enregistré tant que vous ne validez pas).</p>
+    <h1>{{ 'Rechercher des métadonnées en ligne'|trans }}</h1>
+    <p class="muted">{{ 'Sources interrogées : %source%. Choisissez un résultat pour pré-remplir le formulaire d’édition (rien n’est enregistré tant que vous ne validez pas).'|trans({'source': source}) }}</p>
 
-    <form method="get" action="/book/{{ book.id }}/metadata/search" style="margin:1rem 0;">
-        <input type="text" name="q" value="{{ query != '' ? query : defaultQuery }}"
-               placeholder="Titre, auteur ou ISBN" style="width:60%; max-width:500px; padding:0.4rem;">
-        <button type="submit">Rechercher</button>
+    <form method="get" action="/book/{{ book.id }}/metadata/search" class="search-bar">
+        <input type="search" name="q" value="{{ query != '' ? query : defaultQuery }}" placeholder="{{ 'Titre, auteur ou ISBN'|trans }}">
+        <button type="submit" class="btn--solid">{{ 'Rechercher'|trans }}</button>
     </form>
 
     {% if searched %}
         {% if candidates is empty %}
-            <p>Aucun résultat pour cette recherche.</p>
+            <p class="empty">{{ 'Aucun résultat pour cette recherche.'|trans }}</p>
         {% else %}
-            {% for c in candidates %}
-                <div style="border:1px solid #ddd; border-radius:4px; padding:0.75rem; margin:0.75rem 0; display:flex; gap:1rem;">
-                    {% if c.meta.thumbnailUrl %}
-                        <img src="{{ c.meta.thumbnailUrl }}" alt="" style="width:70px; height:auto; border-radius:3px; background:#eee;">
-                    {% endif %}
-                    <div style="flex:1; min-width:0;">
-                        {% if c.meta.source %}<span style="display:inline-block; font-size:0.7em; text-transform:uppercase; letter-spacing:0.05em; background:#eef; color:#446; border-radius:3px; padding:0.1rem 0.4rem; margin-bottom:0.2rem;">{{ c.meta.source }}</span><br>{% endif %}
-                        <strong>{{ c.meta.title }}</strong><br>
-                        <span style="color:#444;">
-                            {{ c.meta.authors|join(', ') }}{% if c.meta.publisher %} — {{ c.meta.publisher }}{% endif %}{% if c.meta.publishedDate %} ({{ c.meta.publishedDate }}){% endif %}
-                        </span>
-                        {% if c.meta.description %}
-                            <p style="color:#555; font-size:0.9em; margin:0.4rem 0;">{{ c.meta.description|slice(0, 300) }}{% if c.meta.description|length > 300 %}…{% endif %}</p>
+            <div class="candidates">
+                {% for c in candidates %}
+                    <div class="candidate">
+                        {% if c.meta.thumbnailUrl %}
+                            <div class="candidate-cover"><img src="{{ c.meta.thumbnailUrl }}" alt="" loading="lazy"></div>
                         {% endif %}
-                        <form method="post" action="/book/{{ book.id }}/metadata/apply" style="margin-top:0.4rem;">
-                            {% for key, value in c.values %}
-                                <input type="hidden" name="{{ key }}" value="{{ value }}">
-                            {% endfor %}
-                            <button type="submit">Utiliser ces métadonnées</button>
-                        </form>
+                        <div class="candidate-body">
+                            {% if c.meta.source %}<span class="badge">{{ c.meta.source }}</span>{% endif %}
+                            <h2 class="candidate-title">{{ c.meta.title }}</h2>
+                            <p class="candidate-line">{{ c.meta.authors|join(', ') }}{% if c.meta.publisher %} — {{ c.meta.publisher }}{% endif %}{% if c.meta.publishedDate %} ({{ c.meta.publishedDate }}){% endif %}</p>
+                            {% if c.meta.description %}
+                                <p class="candidate-desc">{{ c.meta.description|slice(0, 300) }}{% if c.meta.description|length > 300 %}…{% endif %}</p>
+                            {% endif %}
+                            <form method="post" action="/book/{{ book.id }}/metadata/apply">
+                                {% for key, value in c.values %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+                                <button type="submit" class="btn btn--sm">{{ 'Utiliser ces métadonnées'|trans }}</button>
+                            </form>
+                        </div>
                     </div>
-                </div>
-            {% endfor %}
+                {% endfor %}
+            </div>
         {% endif %}
     {% endif %}
 {% endblock %}

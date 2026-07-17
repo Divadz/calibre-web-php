@@ -1,35 +1,32 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Utilisateurs{% endblock %}
+{% block title %}{{ 'Utilisateurs'|trans }}{% endblock %}
 
 {% block body %}
-    <h1>Utilisateurs</h1>
+    <div class="section-head">
+        <h1>{{ 'Utilisateurs'|trans }}</h1>
+        <a href="/admin/users/new" class="btn btn--sm">+ {{ 'Nouvel utilisateur'|trans }}</a>
+    </div>
 
-    <p><a href="/admin/users/new">+ Nouvel utilisateur</a></p>
-
-    <table>
+    <div class="table-wrap"><table>
         <thead>
-            <tr><th>Nom</th><th>Email</th><th>Rôles</th><th>Tags autorisés</th><th>Tags interdits</th><th></th></tr>
+            <tr><th>{{ 'Nom'|trans }}</th><th>Email</th><th>{{ 'Rôles'|trans }}</th><th>{{ 'Tags autorisés'|trans }}</th><th>{{ 'Tags interdits'|trans }}</th><th></th></tr>
         </thead>
         <tbody>
         {% for user in users %}
             <tr>
                 <td><a href="/admin/users/{{ user.id }}/edit">{{ user.username }}</a></td>
                 <td>{{ user.email ?? '—' }}</td>
-                <td>
-                    {% for role in roles %}
-                        {% if user.hasRole(role) %}{{ role.label() }}{% if not loop.last %}, {% endif %}{% endif %}
-                    {% endfor %}
-                </td>
+                <td>{% for role in roles %}{% if user.hasRole(role) %}{{ role.label() }}{% if not loop.last %}, {% endif %}{% endif %}{% endfor %}</td>
                 <td>{{ user.allowedTags|join(', ') ?: '—' }}</td>
                 <td>{{ user.deniedTags|join(', ') ?: '—' }}</td>
                 <td>
-                    <form method="post" action="/admin/users/{{ user.id }}/delete" onsubmit="return confirm('Supprimer {{ user.username }} ?');">
-                        <button type="submit">Supprimer</button>
+                    <form method="post" action="/admin/users/{{ user.id }}/delete" onsubmit="return confirm('{{ 'Supprimer %name% ?'|trans({'name': user.username})|e('js') }}');">
+                        <button type="submit" class="btn btn--sm btn--danger">{{ 'Supprimer'|trans }}</button>
                     </form>
                 </td>
             </tr>
         {% endfor %}
         </tbody>
-    </table>
+    </table></div>
 {% endblock %}

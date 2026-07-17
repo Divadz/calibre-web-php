@@ -3,39 +3,37 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Calibre-Web PHP{% endblock %}</title>
-    <style>
-        body { font-family: system-ui, sans-serif; max-width: 70rem; margin: 2rem auto; padding: 0 1rem; color: #222; }
-        code { background: #f0f0f0; padding: 0.1rem 0.3rem; border-radius: 3px; }
-        ul { line-height: 1.6; }
-        nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid #ddd; font-size: 0.9rem; }
-        nav a { color: #222; }
-        .error { background: #fdecea; color: #611a15; padding: 0.75rem 1rem; border-radius: 4px; margin-bottom: 1rem; }
-        form p { margin: 0.75rem 0; }
-        label { display: block; margin-bottom: 0.25rem; font-weight: 600; }
-        input[type="text"], input[type="password"], input[type="email"], select { width: 100%; padding: 0.4rem; box-sizing: border-box; }
-        table { border-collapse: collapse; width: 100%; }
-        th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid #eee; }
-    </style>
+    <title>{% block title %}Bibliothèque{% endblock %}</title>
+    <link rel="stylesheet" href="{{ baseUrl }}/assets/css/app.css?v=1">
 </head>
 <body>
-<nav>
-    <span>
-        <a href="/" style="font-weight: 600;">{{ 'Bibliothèque'|trans }}</a>
-        {% if currentUser %}· <a href="/search">{{ 'Recherche'|trans }}</a> · <a href="/shelves">{{ 'Étagères'|trans }}</a>{% endif %}
-        {% if currentUser and currentUser.hasRole(constant('App\\Auth\\Role::Upload')) %}· <a href="/upload">{{ 'Ajouter un livre'|trans }}</a>{% endif %}
-    </span>
-    <span>
-        {% if currentUser %}
-            {{ currentUser.username }}
-            {% if currentUser.isAdmin() %}· <a href="/admin/users">{{ 'Utilisateurs'|trans }}</a> · <a href="/admin/tasks">{{ 'Tâches'|trans }}</a> · <a href="/admin/diagnostics">{{ 'Diagnostics'|trans }}</a>{% endif %}
-            · <a href="/logout">{{ 'Déconnexion'|trans }}</a>
-        {% else %}
-            <a href="/login">{{ 'Connexion'|trans }}</a>
-        {% endif %}
-        · {% if currentLocale == 'en' %}<a href="?lang=fr">FR</a> · <strong>EN</strong>{% else %}<strong>FR</strong> · <a href="?lang=en">EN</a>{% endif %}
-    </span>
-</nav>
+<header class="masthead">
+    <div class="wrap masthead-inner">
+        <a href="/" class="wordmark">{{ 'Bibliothèque'|trans }}</a>
+        <nav class="nav" aria-label="Navigation principale">
+            <a href="/">{{ 'Bibliothèque'|trans }}</a>
+            {% if currentUser %}
+                <a href="/search">{{ 'Recherche'|trans }}</a>
+                <a href="/shelves">{{ 'Étagères'|trans }}</a>
+                {% if currentUser.hasRole(constant('App\\Auth\\Role::Upload')) %}<a href="/upload">{{ 'Ajouter un livre'|trans }}</a>{% endif %}
+            {% endif %}
+            {% if currentUser %}
+                {% if currentUser.isAdmin() %}
+                    <a href="/admin/users">{{ 'Utilisateurs'|trans }}</a>
+                    <a href="/admin/tasks">{{ 'Tâches'|trans }}</a>
+                    <a href="/admin/diagnostics">{{ 'Diagnostics'|trans }}</a>
+                {% endif %}
+                <span class="user">{{ currentUser.username }}</span>
+                <a href="/logout">{{ 'Déconnexion'|trans }}</a>
+            {% else %}
+                <a href="/login">{{ 'Connexion'|trans }}</a>
+            {% endif %}
+            <span class="lang-switch">{% if currentLocale == 'en' %}<a href="?lang=fr">FR</a> · <strong>EN</strong>{% else %}<strong>FR</strong> · <a href="?lang=en">EN</a>{% endif %}</span>
+        </nav>
+    </div>
+</header>
+<main class="wrap">
 {% block body %}{% endblock %}
+</main>
 </body>
 </html>

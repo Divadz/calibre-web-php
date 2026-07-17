@@ -1,7 +1,7 @@
 {% if pagination and pagination.totalPages > 1 %}
-    <p>
-        {% if pagination.hasPrevious() %}<a href="?page={{ pagination.previousPage() }}{{ extraQuery|default('') }}">{{ '« Précédent'|trans }}</a>{% endif %}
-        {{ 'Page %page% / %total%'|trans({'page': pagination.page, 'total': pagination.totalPages}) }}
-        {% if pagination.hasNext() %}<a href="?page={{ pagination.nextPage() }}{{ extraQuery|default('') }}">{{ 'Suivant »'|trans }}</a>{% endif %}
-    </p>
+    <nav class="pager" aria-label="Pagination">
+        {% if pagination.hasPrevious() %}<a href="?page={{ pagination.previousPage() }}{{ extraQuery|default('') }}">{{ '« Précédent'|trans }}</a>{% else %}<span class="disabled">{{ '« Précédent'|trans }}</span>{% endif %}
+        <span>{{ 'Page %page% / %total%'|trans({'page': pagination.page, 'total': pagination.totalPages}) }}</span>
+        {% if pagination.hasNext() %}<a href="?page={{ pagination.nextPage() }}{{ extraQuery|default('') }}">{{ 'Suivant »'|trans }}</a>{% else %}<span class="disabled">{{ 'Suivant »'|trans }}</span>{% endif %}
+    </nav>
 {% endif %}

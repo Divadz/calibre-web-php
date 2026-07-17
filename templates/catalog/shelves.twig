@@ -1,25 +1,22 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Étagères{% endblock %}
+{% block title %}{{ 'Étagères'|trans }}{% endblock %}
 
 {% block body %}
-    <h1>Étagères</h1>
+    <h1>{{ 'Étagères'|trans }}</h1>
 
     {% for group in groups %}
-        <h2 style="margin-top:1.5rem;">{{ group.column.name }}</h2>
+        <h2>{{ group.column.name }}</h2>
         {% if group.values is empty %}
-            <p>Aucune valeur.</p>
+            <p class="empty">{{ 'Aucune valeur.'|trans }}</p>
         {% else %}
-            <ul style="columns:3; -webkit-columns:3; list-style:none; padding:0;">
+            <ul class="shelf-columns">
                 {% for item in group.values %}
-                    <li style="margin:0.2rem 0;">
-                        <a href="/shelf?col={{ group.column.id }}&amp;value={{ item.value|url_encode }}">{{ item.value }}</a>
-                        <span style="color:#888;">({{ item.count }})</span>
-                    </li>
+                    <li><a href="/shelf?col={{ group.column.id }}&amp;value={{ item.value|url_encode }}">{{ item.value }}</a> <span class="count">({{ item.count }})</span></li>
                 {% endfor %}
             </ul>
         {% endif %}
     {% else %}
-        <p>Aucune étagère (colonne personnalisée) dans cette bibliothèque.</p>
+        <p class="empty">{{ 'Aucune étagère (colonne personnalisée) dans cette bibliothèque.'|trans }}</p>
     {% endfor %}
 {% endblock %}

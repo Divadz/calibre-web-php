@@ -1,13 +1,15 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Autorisation de connexion{% endblock %}
+{% block title %}{{ 'Autorisation de connexion'|trans }}{% endblock %}
 
 {% block body %}
-    {% if success %}
-        <h1>Appareil autorisé</h1>
-        <p>Vous pouvez retourner sur l'autre appareil, la connexion va se terminer automatiquement.</p>
-    {% else %}
-        <h1>Lien invalide ou expiré</h1>
-        <p>Ce lien de connexion n'est plus valide. Recommencez depuis l'appareil à connecter.</p>
-    {% endif %}
+    <div class="auth">
+        {% if success %}
+            <h1>{{ 'Appareil autorisé'|trans }}</h1>
+            <p>{{ 'Vous pouvez retourner sur l’autre appareil, la connexion va se terminer automatiquement.'|trans }}</p>
+        {% else %}
+            <h1>{{ 'Lien invalide ou expiré'|trans }}</h1>
+            <p>{{ 'Ce lien de connexion n’est plus valide. Recommencez depuis l’appareil à connecter.'|trans }}</p>
+        {% endif %}
+    </div>
 {% endblock %}

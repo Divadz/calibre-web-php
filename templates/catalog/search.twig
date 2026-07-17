@@ -1,16 +1,16 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Recherche{% endblock %}
+{% block title %}{{ 'Recherche'|trans }}{% endblock %}
 
 {% block body %}
-    <h1>Recherche</h1>
+    <h1>{{ 'Recherche'|trans }}</h1>
 
-    <form method="get" action="/search">
-        <input type="text" name="q" value="{{ query }}" placeholder="Titre, auteur, série, tag..." autofocus style="width: 100%; padding: 0.5rem; box-sizing: border-box;">
+    <form method="get" action="/search" class="field">
+        <input type="search" name="q" value="{{ query }}" placeholder="{{ 'Titre, auteur, série, tag…'|trans }}" autofocus>
     </form>
 
     {% if query %}
-        <p style="margin-top: 1rem;">Résultats pour « {{ query }} » : {{ pagination.totalItems }} livre(s)</p>
+        <p class="muted">{{ 'Résultats pour « %q% » : %n% livre(s)'|trans({'q': query, 'n': pagination.totalItems}) }}</p>
         {% include 'catalog/_book_grid.twig' %}
         {% set extraQuery = '&q=' ~ query|url_encode %}
         {% include 'catalog/_pagination.twig' %}

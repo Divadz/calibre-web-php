@@ -1,15 +1,17 @@
 {% extends 'layout.twig' %}
 
-{% block title %}Connexion sans mot de passe{% endblock %}
+{% block title %}{{ 'Connexion sans mot de passe'|trans }}{% endblock %}
 
 {% block body %}
-    <h1>Connexion sans mot de passe</h1>
+    <div class="auth">
+        <h1>{{ 'Connexion sans mot de passe'|trans }}</h1>
 
-    <p>Depuis un appareil déjà connecté (téléphone, ordinateur), ouvrez ce lien pour autoriser cet appareil :</p>
+        <p>{{ 'Depuis un appareil déjà connecté (téléphone, ordinateur), ouvrez ce lien pour autoriser cet appareil :'|trans }}</p>
 
-    <p><code id="verify-url">{{ verifyUrl }}</code></p>
+        <p><code id="verify-url">{{ verifyUrl }}</code></p>
 
-    <p id="status">En attente de confirmation...</p>
+        <p id="status" class="muted">{{ 'En attente de confirmation…'|trans }}</p>
+    </div>
 
     <script>
         const token = {{ token|json_encode|raw }};
@@ -22,7 +24,7 @@
                 .then((response) => response.json())
                 .then((data) => {
                     if (data.status === 'verified') {
-                        document.getElementById('status').textContent = 'Connecté, redirection...';
+                        document.getElementById('status').textContent = {{ 'Connecté, redirection…'|trans|json_encode|raw }};
                         window.location.href = '/';
                     } else {
                         setTimeout(poll, 2000);

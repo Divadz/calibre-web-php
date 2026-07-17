@@ -1,12 +1,16 @@
-<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1.5rem;">
-    {% for book in books %}
-        <a href="/book/{{ book.id }}" style="text-decoration: none; color: inherit;">
-            <img src="/cover/{{ book.id }}?size=200" alt="" style="width: 100%; height: 200px; object-fit: cover; border-radius: 4px; background: #eee;" loading="lazy">
-            <div style="font-weight: 600; margin-top: 0.4rem; font-size: 0.9rem;">{{ book.title }}</div>
-            <div style="font-size: 0.8rem; color: #555;">{{ book.authorNames|join(', ') }}</div>
-            {% if book.seriesName %}<div style="font-size: 0.75rem; color: #888;">{{ book.seriesName }} #{{ book.seriesIndex }}</div>{% endif %}
-        </a>
-    {% else %}
-        <p>{{ 'Aucun livre.'|trans }}</p>
-    {% endfor %}
-</div>
+{% if books is empty %}
+    <p class="empty">{{ 'Aucun livre.'|trans }}</p>
+{% else %}
+    <div class="grid">
+        {% for book in books %}
+            <a class="item" href="/book/{{ book.id }}">
+                <span class="cover-wrap"><img class="cover-img" src="/cover/{{ book.id }}?size=300" alt="" loading="lazy"></span>
+                <span class="item-caption">
+                    <span class="item-title">{{ book.title }}</span>
+                    <span class="item-author">{{ book.authorNames|join(', ') }}</span>
+                    {% if book.seriesName %}<span class="item-series">{{ book.seriesName }} #{{ book.seriesIndex }}</span>{% endif %}
+                </span>
+            </a>
+        {% endfor %}
+    </div>
+{% endif %}
