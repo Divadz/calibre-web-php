@@ -165,10 +165,18 @@ try {
     $router->post('/book/{id}/edit', $editController->update(...));
     $router->post('/book/{id}/delete', $editController->delete(...));
 
-    // Recherche de métadonnées externes (§7.1) : Google Books, sans clé, via le client HTTP mutualisé.
+    // Recherche de métadonnées externes (§7.1) : Open Library sans clé (fiable par défaut), et Google
+    // Books en priorité SI une clé API est configurée (sinon Google renvoie 429 sur le quota mutualisé).
+    $metadataHttp = new \App\Conversion\CurlHttpClient();
+    $googleBooksKey = $config->get('GOOGLE_BOOKS_API_KEY', '') ?? '';
+    $metadataProviders = [];
+    if ($googleBooksKey !== '') {
+        $metadataProviders[] = new \App\Metadata\GoogleBooksProvider($metadataHttp, $googleBooksKey);
+    }
+    $metadataProviders[] = new \App\Metadata\OpenLibraryProvider($metadataHttp);
     $externalMetadataController = new \App\Controller\Metadata\ExternalMetadataController(
         $books,
-        new \App\Metadata\GoogleBooksProvider(new \App\Conversion\CurlHttpClient()),
+        new \App\Metadata\ChainMetadataProvider(...$metadataProviders),
         $authContext,
         $request,
         $twig,

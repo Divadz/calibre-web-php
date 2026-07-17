@@ -36,7 +36,7 @@ final class GoogleBooksProviderTest extends TestCase
             ],
         ]);
 
-        $results = (new GoogleBooksProvider($http, 'https://api.test/volumes'))->search('hobbit tolkien');
+        $results = (new GoogleBooksProvider($http, endpoint: 'https://api.test/volumes'))->search('hobbit tolkien');
 
         self::assertCount(1, $results);
         $meta = $results[0];
@@ -58,12 +58,34 @@ final class GoogleBooksProviderTest extends TestCase
         $http = new FakeHttpClient();
         $http->queueSend(200, ['items' => []]);
 
-        (new GoogleBooksProvider($http, 'https://api.test/volumes'))->search('foo bar', 3);
+        (new GoogleBooksProvider($http, endpoint: 'https://api.test/volumes'))->search('foo bar', 3);
 
         $url = $http->sends[0]['url'];
         self::assertStringContainsString('q=foo%20bar', $url);
         self::assertStringContainsString('maxResults=3', $url);
         self::assertStringContainsString('printType=books', $url);
+    }
+
+    #[Test]
+    public function appendsApiKeyToUrlWhenConfigured(): void
+    {
+        $http = new FakeHttpClient();
+        $http->queueSend(200, ['items' => []]);
+
+        (new GoogleBooksProvider($http, 'secret-key', 'https://api.test/volumes'))->search('foo');
+
+        self::assertStringContainsString('key=secret-key', $http->sends[0]['url']);
+    }
+
+    #[Test]
+    public function omitsKeyParameterWhenNoApiKey(): void
+    {
+        $http = new FakeHttpClient();
+        $http->queueSend(200, ['items' => []]);
+
+        (new GoogleBooksProvider($http, endpoint: 'https://api.test/volumes'))->search('foo');
+
+        self::assertStringNotContainsString('key=', $http->sends[0]['url']);
     }
 
     #[Test]
@@ -81,7 +103,7 @@ final class GoogleBooksProviderTest extends TestCase
         $http = new FakeHttpClient();
         $http->queueSend(503, 'Service Unavailable');
 
-        self::assertSame([], (new GoogleBooksProvider($http, 'https://api.test/volumes'))->search('anything'));
+        self::assertSame([], (new GoogleBooksProvider($http, endpoint: 'https://api.test/volumes'))->search('anything'));
     }
 
     #[Test]
@@ -90,6 +112,6 @@ final class GoogleBooksProviderTest extends TestCase
         $http = new FakeHttpClient();
         $http->queueSend(200, 'not json at all');
 
-        self::assertSame([], (new GoogleBooksProvider($http, 'https://api.test/volumes'))->search('anything'));
+        self::assertSame([], (new GoogleBooksProvider($http, endpoint: 'https://api.test/volumes'))->search('anything'));
     }
 }

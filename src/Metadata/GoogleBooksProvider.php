@@ -9,14 +9,17 @@ use App\Conversion\HttpClient;
 use JsonException;
 
 /**
- * Recherche de métadonnées via l'API Google Books « volumes » (cahier des charges §7.1). L'API
- * publique ne requiert pas de clé pour une recherche simple (quota par IP suffisant pour un usage
- * familial). Le transport HTTP est injecté ({@see HttpClient}) pour permettre un test sans réseau.
+ * Recherche de métadonnées via l'API Google Books « volumes » (cahier des charges §7.1). Sans clé,
+ * Google attribue les requêtes à un projet mutualisé dont le quota journalier est chroniquement
+ * épuisé (429) : une clé API (gratuite, ~1000 req/jour sur un projet dédié) est donc recommandée et
+ * passée via `&key=`. En son absence, préférer {@see OpenLibraryProvider} (voir la composition dans
+ * index.php). Le transport HTTP est injecté ({@see HttpClient}) pour permettre un test sans réseau.
  */
 final class GoogleBooksProvider implements MetadataProvider
 {
     public function __construct(
         private readonly HttpClient $http,
+        private readonly ?string $apiKey = null,
         private readonly string $endpoint = 'https://www.googleapis.com/books/v1/volumes',
     ) {
     }
@@ -37,6 +40,9 @@ final class GoogleBooksProvider implements MetadataProvider
             . '?q=' . rawurlencode($query)
             . '&maxResults=' . max(1, min(20, $limit))
             . '&printType=books';
+        if ($this->apiKey !== null && $this->apiKey !== '') {
+            $url .= '&key=' . rawurlencode($this->apiKey);
+        }
 
         try {
             $response = $this->http->send('GET', $url);
