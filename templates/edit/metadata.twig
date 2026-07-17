@@ -31,7 +31,7 @@
             </div>
             <div class="field-row">
                 <div class="field" style="flex:2;">
-                    <label for="authors">{{ 'Auteur(s)'|trans }} <span class="muted">— {{ 'séparés par «&nbsp;&amp;&nbsp;»'|trans }}</span></label>
+                    <label for="authors">{{ 'Auteur(s)'|trans }} <span class="muted">— {{ 'séparés par « & »'|trans }}</span></label>
                     <input type="text" id="authors" name="authors" value="{{ values.authors }}">
                 </div>
                 <div class="field">
@@ -85,7 +85,7 @@
                 </div>
             </div>
             <div class="field">
-                <label for="identifiers">{{ 'Identifiants'|trans }} <span class="muted">— {{ 'une ligne «&nbsp;type:valeur&nbsp;», ex. isbn:9780261103344'|trans }}</span></label>
+                <label for="identifiers">{{ 'Identifiants'|trans }} <span class="muted">— {{ 'une ligne « type:valeur », ex. isbn:9780261103344'|trans }}</span></label>
                 <textarea id="identifiers" name="identifiers" rows="3">{{ values.identifiers }}</textarea>
             </div>
             <div class="field">
