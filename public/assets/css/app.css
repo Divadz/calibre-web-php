@@ -173,6 +173,18 @@ td { font-variant-numeric: tabular-nums; }
 .lang-switch a:hover { color: var(--ink); }
 .lang-switch strong { color: var(--ink); }
 
+/* Bascule de thème clair / sombre */
+.theme-toggle { border: 0; background: none; padding: 0; margin: 0; font-size: 1.05rem; line-height: 1; color: var(--ink-2); cursor: pointer; font-variant-emoji: text; }
+.theme-toggle:hover { color: var(--ink); background: none; }
+.theme-ico { display: none; }
+.theme-ico--light { display: inline; }                                   /* clair → propose la lune */
+:root[data-theme="dark"] .theme-ico--light { display: none; }            /* sombre explicite → soleil */
+:root[data-theme="dark"] .theme-ico--dark { display: inline; }
+@media (prefers-color-scheme: dark) {                                    /* auto (OS sombre) → soleil */
+  :root:not([data-theme="light"]) .theme-ico--light { display: none; }
+  :root:not([data-theme="light"]) .theme-ico--dark { display: inline; }
+}
+
 /* ---------- En-tête de section ---------- */
 .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-4); margin: var(--sp-6) 0 var(--sp-5); flex-wrap: wrap; }
 .section-head h1 { margin: 0; }
