@@ -55,7 +55,7 @@
             </div>
             <div class="field">
                 <label for="tags">{{ 'Tags'|trans }} <span class="muted">— {{ 'séparés par des virgules'|trans }}</span></label>
-                <input type="text" id="tags" name="tags" value="{{ values.tags }}" data-suggest="tags" data-suggest-sep=",">
+                <input type="text" id="tags" name="tags" value="{{ values.tags }}" data-suggest="tags" data-suggest-sep="," data-tags>
             </div>
             {% for cc in customColumns|default([]) %}
                 <div class="field">
@@ -105,5 +105,5 @@
         </div>
     {% endif %}
 
-    <script src="{{ baseUrl }}/assets/js/suggest.js?v=1" defer></script>
+    <script src="{{ baseUrl }}/assets/js/suggest.js?v=2" defer></script>
 {% endblock %}

@@ -72,7 +72,7 @@
                         <dt>{{ shelf.name }}</dt>
                         <dd>{% for value in shelf.values %}<a href="/shelf?col={{ shelf.columnId }}&amp;value={{ value|url_encode }}">{{ value }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</dd>
                     {% endfor %}
-                    {% if book.tags is not empty %}<dt>{{ 'Tags'|trans }}</dt><dd>{{ book.tags|join(', ') }}</dd>{% endif %}
+                    {% if book.tags is not empty %}<dt>{{ 'Tags'|trans }}</dt><dd><span class="chips">{% for tag in book.tags %}<a class="chip chip--link" href="/search?q={{ tag|url_encode }}">{{ tag }}</a>{% endfor %}</span></dd>{% endif %}
                     {% if book.languages is not empty %}<dt>{{ 'Langue'|trans }}</dt><dd>{{ book.languages|join(', ') }}</dd>{% endif %}
                     {% if book.formats is not empty %}<dt>{{ 'Formats'|trans }}</dt><dd><span class="chips">{% for format in book.formats %}<span class="chip">{{ format.format }}</span>{% endfor %}</span></dd>{% endif %}
                     {% if book.identifiers is not empty %}<dt>{{ 'Identifiants'|trans }}</dt><dd>{% for identifier in book.identifiers %}{{ identifier.type }}: {{ identifier.value }}{% if not loop.last %} · {% endif %}{% endfor %}</dd>{% endif %}
