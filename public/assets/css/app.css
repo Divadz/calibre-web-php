@@ -221,6 +221,16 @@ a.chip--link:hover { background: var(--ink); color: var(--paper); border-color: 
 .book-title { font-size: var(--t-2xl); line-height: 1.08; letter-spacing: -0.015em; margin: 0 0 var(--sp-2); }
 .book-author { font-size: var(--t-md); color: var(--ink-2); margin: 0 0 var(--sp-5); font-family: var(--serif); font-style: italic; }
 
+/* Petit bouton loupe « rechercher ce nom » (auteur / série) */
+.mini-search {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.45rem; height: 1.45rem; margin-left: 0.3rem; vertical-align: middle;
+  border: 1px solid var(--line-2); border-radius: 999px; color: var(--ink-3);
+  text-decoration: none; flex: none;
+}
+.mini-search:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.mini-search svg { width: 0.8rem; height: 0.8rem; }
+
 .meta { border-top: 1px solid var(--line); margin: var(--sp-5) 0; }
 .meta dl { display: grid; grid-template-columns: 8.5rem 1fr; margin: 0; }
 /* Les deux cellules s'étirent à la hauteur de leur ligne (grid) et centrent leur contenu en

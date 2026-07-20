@@ -2,7 +2,10 @@
 
 {% block title %}{{ book.title }}{% endblock %}
 
+{% macro searchBtn(query, label) %}<a class="mini-search" href="/search?q={{ query|url_encode }}" title="{{ label }}" aria-label="{{ label }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.7" y2="16.7"/></svg></a>{% endmacro %}
+
 {% block body %}
+    {% import _self as h %}
     <a class="back-link" href="/">← {{ 'Retour au catalogue'|trans }}</a>
 
     {% if kindleStatus == 'sent' %}<p class="notice">{{ 'Envoyé vers votre Kindle.'|trans }}</p>{% endif %}
@@ -16,9 +19,9 @@
         </div>
 
         <div class="book-main">
-            {% if book.series %}<p class="eyebrow book-cat">{{ book.series.name }} · {{ 'Tome %n%'|trans({'n': book.seriesIndex}) }}</p>{% endif %}
+            {% if book.series %}<p class="eyebrow book-cat">{{ book.series.name }} · {{ 'Tome %n%'|trans({'n': book.seriesIndex}) }}{{ h.searchBtn(book.series.name, 'Rechercher dans la série %name%'|trans({'name': book.series.name})) }}</p>{% endif %}
             <h1 class="book-title">{{ book.title }}</h1>
-            <p class="book-author">{{ book.authorNames()|join(', ') }}</p>
+            <p class="book-author">{% for author in book.authors %}{{ author.name }}{{ h.searchBtn(author.name, 'Rechercher les livres de %name%'|trans({'name': author.name})) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
 
             <div class="actions">
                 {% for format in book.formats %}
