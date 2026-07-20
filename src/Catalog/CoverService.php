@@ -11,6 +11,14 @@ namespace App\Catalog;
  */
 final class CoverService
 {
+    /**
+     * Au-delà de ce nombre de pixels, on NE décode PAS l'image avec GD (le décodage charge
+     * width*height*4 octets en mémoire → risque de fatal OOM, non catchable, donc 500). Les scans de
+     * mangas peuvent être très grands ; dans ce cas on sert l'original tel quel (streamé, sans coût
+     * mémoire) plutôt que de risquer un plantage. ~30 Mpx ≈ 4200×7000.
+     */
+    private const int MAX_DECODE_PIXELS = 30_000_000;
+
     public function __construct(
         private readonly string $libraryDirectory,
         private readonly string $cacheDirectory,
@@ -80,13 +88,33 @@ final class CoverService
 
     private function generateThumbnail(string $source, string $destination, int $maxDimension): bool
     {
-        $image = @imagecreatefromjpeg($source);
-        if ($image === false) {
+        // Garde-fou : on inspecte les dimensions SANS décoder (getimagesize lit juste l'en-tête).
+        // Image trop grande ou non-JPEG → on renonce au redimensionnement GD (l'appelant sert
+        // alors l'original), ce qui évite un fatal OOM sur les scans volumineux.
+        $info = @getimagesize($source);
+        if ($info === false) {
+            return false;
+        }
+        [$width, $height] = $info;
+        if ($width < 1 || $height < 1 || ($width * $height) > self::MAX_DECODE_PIXELS) {
+            return false;
+        }
+        if (($info[2] ?? 0) !== IMAGETYPE_JPEG) {
             return false;
         }
 
-        $width = imagesx($image);
-        $height = imagesy($image);
+        // Marge mémoire pour le décodage d'une couverture (une seule fois par livre, puis mise en cache).
+        $previousLimit = ini_set('memory_limit', '256M');
+
+        $image = @imagecreatefromjpeg($source);
+        if ($image === false) {
+            if ($previousLimit !== false) {
+                ini_set('memory_limit', $previousLimit);
+            }
+
+            return false;
+        }
+
         $scale = min(1.0, $maxDimension / max($width, $height));
         $newWidth = max(1, (int) round($width * $scale));
         $newHeight = max(1, (int) round($height * $scale));
@@ -97,6 +125,10 @@ final class CoverService
 
         imagedestroy($image);
         imagedestroy($resized);
+
+        if ($previousLimit !== false) {
+            ini_set('memory_limit', $previousLimit);
+        }
 
         return $ok;
     }
