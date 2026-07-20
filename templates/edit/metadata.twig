@@ -15,7 +15,7 @@
 
     <div class="edit-layout">
         <div class="edit-cover">
-            <div class="cover-wrap"><img class="cover-img" src="/cover/{{ book.id }}?size=300" alt=""></div>
+            <div class="cover-wrap"><img class="cover-img" src="/assets/covers/{{ book.id }}-300.jpg" alt="" onerror="this.onerror=null;this.src='/cover/{{ book.id }}?size=300'"></div>
         </div>
 
         <form method="post" action="/book/{{ book.id }}/edit">

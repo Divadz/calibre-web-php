@@ -107,7 +107,10 @@ try {
     $customColumns = new \App\Catalog\CustomColumnRepository($connection->calibre());
     $covers = new CoverService(
         $libraryDirectory,
-        $config->resolvePath('var/cache/covers'),
+        // Cache dans un dossier SERVI STATIQUEMENT par Apache (/assets/covers/…) : les vignettes
+        // déjà générées sont livrées sans démarrer PHP (les <img> pointent dessus, /cover ne sert
+        // plus que de repli en cas de cache manquant). Évite la saturation des process (§6.6).
+        $config->resolvePath('public/assets/covers'),
         $config->resolvePath('public/assets/img/generic_cover.jpg'),
     );
 

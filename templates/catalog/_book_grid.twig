@@ -4,7 +4,7 @@
     <div class="grid">
         {% for book in books %}
             <a class="item" href="/book/{{ book.id }}">
-                <span class="cover-wrap"><img class="cover-img" src="/cover/{{ book.id }}?size=300" alt="" loading="lazy"></span>
+                <span class="cover-wrap"><img class="cover-img" src="/assets/covers/{{ book.id }}-300.jpg" alt="" loading="lazy" onerror="this.onerror=null;this.src='/cover/{{ book.id }}?size=300'"></span>
                 <span class="item-caption">
                     <span class="item-title">{{ book.title }}</span>
                     <span class="item-author">{{ book.authorNames|join(', ') }}</span>

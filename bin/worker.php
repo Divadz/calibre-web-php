@@ -45,7 +45,9 @@ $connection = new Connection($config);
 $libraryDirectory = dirname($config->resolvePath($config->getRequired('CALIBRE_LIBRARY_PATH')));
 $covers = new CoverService(
     $libraryDirectory,
-    $config->resolvePath('var/cache/covers'),
+    // Même dossier que le web (servi statiquement, cf. index.php) : les vignettes pré-générées
+    // par la tâche « thumbnails » sont ensuite livrées par Apache sans passer par PHP.
+    $config->resolvePath('public/assets/covers'),
     $config->resolvePath('public/assets/img/generic_cover.jpg'),
 );
 $books = new CalibreRepository($connection->calibre());
