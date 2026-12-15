@@ -269,7 +269,8 @@ final class CalibreRepository
         return <<<'SQL'
             SELECT books.id, books.title, books.path, books.has_cover, books.timestamp,
                    books.series_index, series.name AS series_name, ratings.rating AS rating,
-                   GROUP_CONCAT(DISTINCT authors.name) AS author_names
+                   GROUP_CONCAT(DISTINCT authors.name) AS author_names,
+                   (SELECT GROUP_CONCAT(data.format) FROM data WHERE data.book = books.id) AS formats
             FROM books
             LEFT JOIN books_series_link ON books_series_link.book = books.id
             LEFT JOIN series ON series.id = books_series_link.series
@@ -295,7 +296,20 @@ final class CalibreRepository
             hasCover: (bool) $row['has_cover'],
             path: (string) $row['path'],
             timestamp: new DateTimeImmutable((string) $row['timestamp']),
+            formats: self::splitFormats($row['formats'] ?? null),
         );
+    }
+
+    /** @return list<string> formats triés (EPUB, PDF…), sans doublon */
+    private static function splitFormats(mixed $value): array
+    {
+        if ($value === null || $value === '') {
+            return [];
+        }
+        $formats = array_values(array_unique(array_map('strtoupper', explode(',', (string) $value))));
+        sort($formats);
+
+        return $formats;
     }
 
     /** @return list<Author> Ordre d'ajout à la fiche (algorithme complet basé sur author_sort différé, cf. §5.1). */

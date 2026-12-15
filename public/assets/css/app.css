@@ -194,18 +194,40 @@ a.chip--link:hover { background: var(--ink); color: var(--paper); border-color: 
 
 /* ---------- Grille catalogue ---------- */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: var(--sp-6) var(--sp-5); margin: var(--sp-5) 0; }
-.item { display: flex; flex-direction: column; gap: var(--sp-3); text-decoration: none; color: inherit; }
-.item:hover { text-decoration: none; }
+.item { display: flex; flex-direction: column; }
+.item-link { display: flex; flex-direction: column; gap: var(--sp-3); text-decoration: none; color: inherit; }
+.item-link:hover { text-decoration: none; }
+.item-formats { display: none; }                                         /* boutons de format : liste seulement */
 .cover-wrap { position: relative; aspect-ratio: 2 / 3; border: 1px solid var(--line-2); background: var(--paper-2); overflow: hidden; box-shadow: 0 1px 0 var(--line); transition: transform 0.18s ease, box-shadow 0.18s ease; }
 .cover-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.item:hover .cover-wrap { transform: translateY(-3px); box-shadow: 0 10px 22px -14px rgba(0,0,0,0.55); }
-.item:focus-visible { outline: none; }
-.item:focus-visible .cover-wrap { outline: 2px solid var(--ink); outline-offset: 3px; }
+.item-link:hover .cover-wrap { transform: translateY(-3px); box-shadow: 0 10px 22px -14px rgba(0,0,0,0.55); }
+.item-link:focus-visible { outline: none; }
+.item-link:focus-visible .cover-wrap { outline: 2px solid var(--ink); outline-offset: 3px; }
 .item-caption { display: flex; flex-direction: column; gap: 2px; }
 .item-title { font-size: var(--t-sm); font-weight: 600; line-height: 1.35; letter-spacing: 0.01em; }
 .item-author { font-size: var(--t-xs); color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.08em; }
 .item-series { font-size: var(--t-xs); color: var(--ink-3); }
 .empty { color: var(--ink-3); font-style: italic; padding: var(--sp-5) 0; }
+
+/* ---------- Bascule grille / liste ---------- */
+.view-switch { display: flex; justify-content: flex-end; gap: var(--sp-2); margin: calc(-1 * var(--sp-3)) 0 0; }
+.view-btn { border: 1px solid var(--line-2); background: none; color: var(--ink-3); padding: 0.15rem 0.45rem; margin: 0; font-size: 1rem; line-height: 1.2; cursor: pointer; font-variant-emoji: text; }
+.view-btn:hover { color: var(--ink); background: none; }
+.view-btn[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+
+/* ---------- Affichage liste : une ligne par livre, petite couverture ---------- */
+:root[data-view="list"] .grid { grid-template-columns: 1fr; gap: 0; }
+:root[data-view="list"] .item { flex-direction: row; align-items: center; gap: var(--sp-4); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+:root[data-view="list"] .item:first-child { border-top: 1px solid var(--line); }
+:root[data-view="list"] .item-link { flex: 1 1 auto; min-width: 0; flex-direction: row; align-items: center; gap: var(--sp-4); }
+:root[data-view="list"] .cover-wrap { flex: 0 0 2.75rem; width: 2.75rem; box-shadow: none; }
+:root[data-view="list"] .item-link:hover .cover-wrap { transform: none; box-shadow: none; }
+:root[data-view="list"] .item-link:hover .item-title { text-decoration: underline; }
+:root[data-view="list"] .item-caption { min-width: 0; }
+:root[data-view="list"] .item-title { font-size: var(--t-base); }
+:root[data-view="list"] .item-formats { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); flex: 0 1 auto; max-width: 45%; }
+.format-btn { display: inline-block; border: 1px solid var(--line-2); padding: 0.2rem 0.5rem; font-size: var(--t-xs); letter-spacing: 0.06em; color: var(--ink-2); text-decoration: none; font-variant-numeric: tabular-nums; }
+.format-btn:hover { color: var(--paper); background: var(--ink); border-color: var(--ink); text-decoration: none; }
 
 /* ---------- Pagination ---------- */
 .pager { display: flex; align-items: center; justify-content: center; gap: var(--sp-5); margin: var(--sp-7) 0; font-size: var(--t-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }

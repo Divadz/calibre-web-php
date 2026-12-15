@@ -23,6 +23,9 @@ return [
     // Accueil / catalogue
     'Livres récents' => 'Recent books',
     'Aucun livre.' => 'No books.',
+    'Affichage' => 'View',
+    'Grille' => 'Grid',
+    'Liste' => 'List',
     '« Précédent' => '« Previous',
     'Suivant »' => 'Next »',
     'Page %page% / %total%' => 'Page %page% / %total%',

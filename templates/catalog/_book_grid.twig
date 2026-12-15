@@ -1,16 +1,32 @@
 {% if books is empty %}
     <p class="empty">{{ 'Aucun livre.'|trans }}</p>
 {% else %}
+    {# Bascule grille / liste : mémorisée dans le navigateur (localStorage), appliquée avant le rendu par layout.twig. #}
+    <div class="view-switch" role="group" aria-label="{{ 'Affichage'|trans }}">
+        <button type="button" class="view-btn" data-view="grid" title="{{ 'Grille'|trans }}" aria-label="{{ 'Grille'|trans }}">&#x25A6;</button>
+        <button type="button" class="view-btn" data-view="list" title="{{ 'Liste'|trans }}" aria-label="{{ 'Liste'|trans }}">&#x2630;</button>
+    </div>
+    {% set canDownload = currentUser and currentUser.hasRole(constant('App\\Auth\\Role::Download')) %}
     <div class="grid">
         {% for book in books %}
-            <a class="item" href="/book/{{ book.id }}">
-                <span class="cover-wrap"><img class="cover-img" src="/assets/covers/{{ book.id }}-300.jpg" alt="" loading="lazy" onerror="this.onerror=null;this.src='/cover/{{ book.id }}?size=300'"></span>
-                <span class="item-caption">
-                    <span class="item-title">{{ book.title }}</span>
-                    <span class="item-author">{{ book.authorNames|join(', ') }}</span>
-                    {% if book.seriesName %}<span class="item-series">{{ book.seriesName }} #{{ book.seriesIndex }}</span>{% endif %}
-                </span>
-            </a>
+            <div class="item">
+                <a class="item-link" href="/book/{{ book.id }}">
+                    <span class="cover-wrap"><img class="cover-img" src="/assets/covers/{{ book.id }}-300.jpg" alt="" loading="lazy" onerror="this.onerror=null;this.src='/cover/{{ book.id }}?size=300'"></span>
+                    <span class="item-caption">
+                        <span class="item-title">{{ book.title }}</span>
+                        <span class="item-author">{{ book.authorNames|join(', ') }}</span>
+                        {% if book.seriesName %}<span class="item-series">{{ book.seriesName }} #{{ book.seriesIndex }}</span>{% endif %}
+                    </span>
+                </a>
+                {# Boutons de téléchargement : visibles seulement en affichage liste (cf. app.css). #}
+                {% if canDownload and book.formats is not empty %}
+                    <span class="item-formats">
+                        {% for format in book.formats %}
+                            <a class="format-btn" href="/download/{{ book.id }}/{{ format }}" title="{{ 'Télécharger %f%'|trans({'f': format}) }}">{{ format }}</a>
+                        {% endfor %}
+                    </span>
+                {% endif %}
+            </div>
         {% endfor %}
     </div>
 {% endif %}

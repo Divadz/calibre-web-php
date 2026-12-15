@@ -22,6 +22,8 @@ final class BookSummary
         public readonly bool $hasCover,
         public readonly string $path,
         public readonly DateTimeImmutable $timestamp,
+        /** @var list<string> formats disponibles (EPUB, PDF…), pour les boutons de téléchargement des listes */
+        public readonly array $formats = [],
     ) {
     }
 }
