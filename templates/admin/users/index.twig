@@ -17,7 +17,7 @@
             <tr>
                 <td><a href="/admin/users/{{ user.id }}/edit">{{ user.username }}</a></td>
                 <td>{{ user.email ?? '—' }}</td>
-                <td>{% for role in roles %}{% if user.hasRole(role) %}{{ role.label() }}{% if not loop.last %}, {% endif %}{% endif %}{% endfor %}</td>
+                <td>{{ roles|filter(role => user.hasRole(role))|map(role => role.label())|join(', ') }}</td>
                 <td>{{ user.allowedTags|join(', ') ?: '—' }}</td>
                 <td>{{ user.deniedTags|join(', ') ?: '—' }}</td>
                 <td>

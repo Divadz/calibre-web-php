@@ -7,24 +7,34 @@
 
     {% if error %}<p class="error">{{ error }}</p>{% endif %}
 
-    <form method="post" action="{{ user ? '/admin/users/' ~ user.id ~ '/edit' : '/admin/users/new' }}">
-        {% if not user %}
-            <div class="field">
-                <label for="username">{{ "Nom d'utilisateur"|trans }}</label>
-                <input type="text" id="username" name="username" required>
-            </div>
-        {% endif %}
+    {#
+        Formulaire de gestion d'un AUTRE compte que celui de l'admin connecté : il ne doit jamais être
+        prérempli par le gestionnaire de mots de passe du navigateur (qui y mettait le login et le mot de
+        passe de l'admin : login dans « Email », d'où un email refusé, et mot de passe de l'admin qui
+        aurait remplacé celui de l'utilisateur). D'où : nom d'utilisateur toujours présent et marqué
+        « username » (en lecture seule en modification), mot de passe en « new-password », autres
+        champs en « off ».
+    #}
+    <form method="post" action="{{ user ? '/admin/users/' ~ user.id ~ '/edit' : '/admin/users/new' }}" autocomplete="off">
+        <div class="field">
+            <label for="username">{{ "Nom d'utilisateur"|trans }}</label>
+            {% if user %}
+                <input type="text" id="username" value="{{ user.username }}" autocomplete="username" readonly>
+            {% else %}
+                <input type="text" id="username" name="username" autocomplete="off" required>
+            {% endif %}
+        </div>
         <div class="field">
             <label for="email">{{ 'Email (optionnel)'|trans }}</label>
-            <input type="email" id="email" name="email" value="{{ user ? user.email : '' }}">
+            <input type="email" id="email" name="email" value="{{ user ? user.email : '' }}" autocomplete="off">
         </div>
         <div class="field">
             <label for="password">{{ 'Mot de passe'|trans }}{{ user ? ' (' ~ 'laisser vide pour ne pas changer'|trans ~ ')' : '' }}</label>
-            <input type="password" id="password" name="password"{{ user ? '' : ' required' }}>
+            <input type="password" id="password" name="password" autocomplete="new-password"{{ user ? '' : ' required' }}>
         </div>
         <div class="field">
             <label for="kindle_email">{{ 'Email Kindle (optionnel — pour « Envoyer vers Kindle » sur les fiches livres)'|trans }}</label>
-            <input type="email" id="kindle_email" name="kindle_email" value="{{ user ? user.kindleEmail : '' }}" placeholder="prenom@kindle.com">
+            <input type="email" id="kindle_email" name="kindle_email" value="{{ user ? user.kindleEmail : '' }}" placeholder="prenom@kindle.com" autocomplete="off">
         </div>
         <div class="field">
             <label for="locale">{{ 'Langue'|trans }}</label>
