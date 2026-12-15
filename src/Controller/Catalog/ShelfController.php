@@ -62,7 +62,7 @@ final class ShelfController
         $page = max(1, (int) ($this->request->query['page'] ?? 1));
         $total = $this->books->countByCustomValue($column->id, $value, $filter);
         $pagination = new Pagination($page, self::PER_PAGE, $total);
-        $books = $this->books->listByCustomValue($column->id, $value, self::PER_PAGE, $pagination->offset(), $filter);
+        $books = $this->books->listByCustomValue($column->id, $value, self::PER_PAGE, $pagination->offset(), $filter, \App\Catalog\BookOrder::AuthorSeries);
 
         return Response::html($this->twig->render('catalog/shelf_books.twig', [
             'column' => $column,

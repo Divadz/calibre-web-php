@@ -6,6 +6,7 @@ namespace App\Tests\Catalog;
 
 use App\Auth\RoleSet;
 use App\Auth\User;
+use App\Catalog\BookOrder;
 use App\Catalog\CalibreRepository;
 use App\Catalog\CatalogFilter;
 use App\Tests\Support\InMemoryCalibreDatabase;
@@ -49,6 +50,30 @@ final class CalibreRepositoryTest extends TestCase
 
         self::assertCount(2, $page);
         self::assertSame(['Book 3', 'Book 2'], array_map(static fn ($b) => $b->title, $page));
+    }
+
+    #[Test]
+    public function listBooksOrdersByAuthorThenSeriesThenVolume(): void
+    {
+        $pdo = InMemoryCalibreDatabase::empty();
+        $add = static function (string $title, string $authorSort, array $extra = []) use ($pdo): void {
+            $id = InMemoryCalibreDatabase::insertBook($pdo, ['title' => $title] + $extra);
+            $pdo->prepare('UPDATE books SET author_sort = ? WHERE id = ?')->execute([$authorSort, $id]);
+        };
+        $add('Zorro', 'Zola, Émile');
+        $add('Tome 2', 'Oda, Eiichiro', ['series' => 'One Piece', 'seriesIndex' => 2.0]);
+        $add('Hors série', 'Oda, Eiichiro');
+        $add('Tome 1', 'Oda, Eiichiro', ['series' => 'One Piece', 'seriesIndex' => 1.0]);
+        $add('Anonyme', '');
+        $add('Akira 1', 'Otomo, Katsuhiro', ['series' => 'Akira', 'seriesIndex' => 1.0]);
+
+        $titles = array_map(
+            static fn ($b) => $b->title,
+            (new CalibreRepository($pdo))->listBooks(10, 0, CatalogFilter::none(), BookOrder::AuthorSeries),
+        );
+
+        // Oda : « Hors série » (titre H) avant la série « One Piece » (O), tomes dans l'ordre ; sans auteur en dernier.
+        self::assertSame(['Hors série', 'Tome 1', 'Tome 2', 'Akira 1', 'Zorro', 'Anonyme'], $titles);
     }
 
     #[Test]

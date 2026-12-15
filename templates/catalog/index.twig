@@ -5,12 +5,18 @@
 {% block body %}
     <div class="section-head">
         <div>
-            <p class="eyebrow">{{ 'Ajouts récents'|trans }}</p>
+            <p class="eyebrow">
+                {% if order == 'recents' %}
+                    {{ 'Ajouts récents'|trans }} · <a href="?">{{ 'Trier par auteur'|trans }}</a>
+                {% else %}
+                    {{ 'Par auteur et série'|trans }} · <a href="?tri=recents">{{ 'Voir les ajouts récents'|trans }}</a>
+                {% endif %}
+            </p>
             <h1>{{ 'Votre bibliothèque'|trans }}</h1>
         </div>
         {% if pagination %}<span class="count">{{ '%n% livres'|trans({'n': pagination.totalItems}) }}</span>{% endif %}
     </div>
 
     {% include 'catalog/_book_grid.twig' with {'withManga': true} %}
-    {% include 'catalog/_pagination.twig' %}
+    {% include 'catalog/_pagination.twig' with {'extraQuery': order == 'recents' ? '&tri=recents' : ''} %}
 {% endblock %}

@@ -59,13 +59,19 @@ final class CalibreRepository
         return (int) $statement->fetchColumn();
     }
 
-    /** @return list<BookSummary> */
+    /** @return list<BookSummary> Ajouts les plus récents d'abord (flux OPDS). */
     public function listRecent(int $limit, int $offset, CatalogFilter $filter): array
+    {
+        return $this->listBooks($limit, $offset, $filter, BookOrder::Recent);
+    }
+
+    /** @return list<BookSummary> */
+    public function listBooks(int $limit, int $offset, CatalogFilter $filter, BookOrder $order): array
     {
         $fragment = $filter->sqlFragment();
 
         $statement = $this->connection->prepare(
-            $this->summarySelect() . " WHERE ({$fragment['sql']}) GROUP BY books.id ORDER BY books.timestamp DESC LIMIT ? OFFSET ?",
+            $this->summarySelect() . " WHERE ({$fragment['sql']}) GROUP BY books.id ORDER BY {$order->sql()} LIMIT ? OFFSET ?",
         );
         $statement->execute([...$fragment['params'], $limit, $offset]);
 
@@ -99,7 +105,7 @@ final class CalibreRepository
     }
 
     /** @return list<BookSummary> */
-    public function search(string $query, int $limit, int $offset, CatalogFilter $filter): array
+    public function search(string $query, int $limit, int $offset, CatalogFilter $filter, BookOrder $order = BookOrder::Recent): array
     {
         $fragment = $filter->sqlFragment();
         $like = '%' . $query . '%';
@@ -112,7 +118,7 @@ final class CalibreRepository
             WHERE ({$fragment['sql']})
             AND (books.title LIKE ? OR authors.name LIKE ? OR series.name LIKE ? OR search_tags.name LIKE ?)
             GROUP BY books.id
-            ORDER BY books.timestamp DESC
+            ORDER BY {$order->sql()}
             LIMIT ? OFFSET ?
             SQL,
         );
@@ -147,7 +153,7 @@ final class CalibreRepository
      *
      * @return list<BookSummary>
      */
-    public function listByCustomValue(int $columnId, string $value, int $limit, int $offset, CatalogFilter $filter): array
+    public function listByCustomValue(int $columnId, string $value, int $limit, int $offset, CatalogFilter $filter, BookOrder $order = BookOrder::Recent): array
     {
         $link = 'books_custom_column_' . $columnId . '_link';
         $valueTable = 'custom_column_' . $columnId;
@@ -158,7 +164,7 @@ final class CalibreRepository
             . " JOIN {$link} ccl ON ccl.book = books.id"
             . " JOIN {$valueTable} ccv ON ccv.id = ccl.value"
             . " WHERE ccv.value = ? AND ({$fragment['sql']})"
-            . ' GROUP BY books.id ORDER BY books.timestamp DESC LIMIT ? OFFSET ?',
+            . " GROUP BY books.id ORDER BY {$order->sql()} LIMIT ? OFFSET ?",
         );
         $statement->execute([$value, ...$fragment['params'], $limit, $offset]);
 

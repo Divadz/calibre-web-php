@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Catalog;
 
 use App\Auth\AuthContext;
+use App\Catalog\BookOrder;
 use App\Catalog\CalibreRepository;
 use App\Catalog\CatalogFilter;
 use App\Catalog\Pagination;
@@ -37,11 +38,14 @@ final class CatalogController
         $page = $this->requestedPage();
         $total = $this->books->countVisible($filter);
         $pagination = new Pagination($page, self::PER_PAGE, $total);
-        $books = $this->books->listRecent(self::PER_PAGE, $pagination->offset(), $filter);
+        // Par défaut : par auteur puis série ; « ?tri=recents » pour les derniers ajouts.
+        $order = BookOrder::fromQuery($this->request->query['tri'] ?? null);
+        $books = $this->books->listBooks(self::PER_PAGE, $pagination->offset(), $filter, $order);
 
         return Response::html($this->twig->render('catalog/index.twig', [
             'books' => $books,
             'pagination' => $pagination,
+            'order' => $order->value,
         ]));
     }
 
@@ -63,7 +67,7 @@ final class CatalogController
 
         $total = $this->books->countSearch($query, $filter);
         $pagination = new Pagination($page, self::PER_PAGE, $total);
-        $books = $this->books->search($query, self::PER_PAGE, $pagination->offset(), $filter);
+        $books = $this->books->search($query, self::PER_PAGE, $pagination->offset(), $filter, BookOrder::AuthorSeries);
 
         return Response::html($this->twig->render('catalog/search.twig', [
             'query' => $query,

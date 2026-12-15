@@ -67,4 +67,7 @@ return [
     'Convertir en AZW3 (Kindle)' => 'Convert to AZW3 (Kindle)',
     'Convertir en KEPUB (Kobo)' => 'Convert to KEPUB (Kobo)',
     'Retour à la fiche' => 'Back to the book',
+    'Trier par auteur' => 'Sort by author',
+    'Par auteur et série' => 'By author and series',
+    'Voir les ajouts récents' => 'Show recent additions',
 ];
