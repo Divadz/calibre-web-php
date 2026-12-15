@@ -50,14 +50,16 @@
         </div>
         <div class="field">
             <label for="allowed_tags">{{ 'Tags autorisés (liste blanche, séparés par des virgules — vide = tout autoriser)'|trans }}</label>
-            <input type="text" id="allowed_tags" name="allowed_tags" value="{{ user ? user.allowedTags|join(', ') : '' }}">
+            <input type="text" id="allowed_tags" name="allowed_tags" value="{{ user ? user.allowedTags|join(', ') : '' }}" data-suggest="tags" data-suggest-sep="," data-tags data-tags-strict autocomplete="off">
         </div>
         <div class="field">
             <label for="denied_tags">{{ 'Tags interdits (séparés par des virgules)'|trans }}</label>
-            <input type="text" id="denied_tags" name="denied_tags" value="{{ user ? user.deniedTags|join(', ') : '' }}">
+            <input type="text" id="denied_tags" name="denied_tags" value="{{ user ? user.deniedTags|join(', ') : '' }}" data-suggest="tags" data-suggest-sep="," data-tags data-tags-strict autocomplete="off">
         </div>
         <button type="submit" class="btn--solid">{{ 'Enregistrer'|trans }}</button>
     </form>
+    {# Champs de tags à jetons avec auto-complétion (même composant que l'édition des livres). #}
+    <script src="{{ baseUrl }}/assets/js/suggest.js?v=3" defer></script>
 
     {% if user %}
         <h2>{{ 'Synchronisation Kobo'|trans }}</h2>

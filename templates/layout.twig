@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Bibliothèque{% endblock %}</title>
-    <link rel="stylesheet" href="{{ baseUrl }}/assets/css/app.css?v=11">
+    <link rel="stylesheet" href="{{ baseUrl }}/assets/css/app.css?v=12">
     {# Applique le thème et l'affichage mémorisés avant le rendu pour éviter tout clignotement.
        Affichage « manga » : l'accueil (sans paramètre) redirige vers /manga. #}
     <script>(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);var v=localStorage.getItem('view');if(v==='manga'&&location.pathname==='/'&&!location.search){location.replace('/manga');}if(v==='list')document.documentElement.setAttribute('data-view','list');}catch(e){}})();</script>

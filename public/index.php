@@ -194,8 +194,9 @@ try {
     $router->post('/book/{id}/metadata/apply', $externalMetadataController->apply(...));
 
     // Auto-complétion des champs d'édition (auteurs, série, éditeur, tags, langue) — §5.6.
+    $suggestions = new \App\Catalog\SuggestionRepository($connection->calibre());
     $suggestController = new \App\Controller\Edit\SuggestController(
-        new \App\Catalog\SuggestionRepository($connection->calibre()),
+        $suggestions,
         $authContext,
         $request,
     );
@@ -229,7 +230,7 @@ try {
     $router->get('/verify/{token}', $remoteLoginController->verify(...));
     $router->post('/ajax/verify-token', $remoteLoginController->pollStatus(...));
 
-    $userController = new UserController($users, $hasher, $authContext, $request, $twig);
+    $userController = new UserController($users, $hasher, $authContext, $request, $twig, $suggestions);
     $router->get('/admin/users', $userController->index(...));
     $router->get('/admin/users/new', $userController->newForm(...));
     $router->post('/admin/users/new', $userController->create(...));

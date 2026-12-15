@@ -80,6 +80,20 @@
     entry.setAttribute('autocomplete', 'off');
   }
 
+  /* Valeur existante en base correspondant à `value` (casse ignorée), ou null : interroge l'API avec la
+     valeur exacte, pour ne pas dépendre d'une liste de suggestions pas encore chargée. */
+  function findExisting(field, value, done) {
+    fetch('/api/suggest?field=' + encodeURIComponent(field) + '&q=' + encodeURIComponent(value),
+      { headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (list) {
+        var wanted = value.toLowerCase(), found = null;
+        (Array.isArray(list) ? list : []).forEach(function (v) { if (found === null && String(v).toLowerCase() === wanted) found = String(v); });
+        done(found);
+      })
+      .catch(function () { done(null); });
+  }
+
   /* Champ simple (mono ou multi-valeurs séparées) */
   function attachPlain(input) {
     var field = input.getAttribute('data-suggest');
@@ -112,6 +126,8 @@
   /* Champ à jetons (chips) */
   function attachTags(input) {
     var field = input.getAttribute('data-suggest') || 'tags';
+    // data-tags-strict : seules des valeurs déjà en base peuvent devenir des jetons (pas de création).
+    var strict = input.hasAttribute('data-tags-strict');
     input.hidden = true; // reste dans le DOM pour porter la valeur soumise
 
     var wrap = document.createElement('span');
@@ -160,6 +176,7 @@
 
     widget.appendChild(entry);
     redraw();
+    entry.addEventListener('input', function () { widget.classList.remove('taginput--invalid'); widget.removeAttribute('title'); });
     widget.addEventListener('mousedown', function (e) { if (e.target === widget) { e.preventDefault(); entry.focus(); } });
 
     dropdown(entry, {
@@ -169,7 +186,17 @@
       onPick: function (v) { addTag(v); },
       onKey: function (e, hide) {
         if (e.key === ',' || e.key === 'Enter') {
-          if (entry.value.trim() !== '') { e.preventDefault(); addTag(entry.value); hide(); }
+          if (entry.value.trim() === '') return;
+          e.preventDefault();
+          hide();
+          if (!strict) { addTag(entry.value); return; }
+          var typed = entry.value.trim();
+          findExisting(field, typed, function (existing) {
+            if (existing !== null) { addTag(existing); return; }
+            // Tag inconnu : refusé, signalé sur le champ jusqu'à la prochaine frappe.
+            widget.classList.add('taginput--invalid');
+            widget.title = 'Tag inconnu : « ' + typed + ' ». Choisissez un tag existant dans la liste.';
+          });
         } else if (e.key === 'Backspace' && entry.value === '' && tags.length) {
           removeAt(tags.length - 1);
         }

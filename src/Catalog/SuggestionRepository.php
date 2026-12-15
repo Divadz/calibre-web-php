@@ -35,6 +35,32 @@ final class SuggestionRepository
      * @return list<string> Valeurs distinctes correspondant à $query (au plus $limit), les
      *   correspondances par préfixe d'abord, puis par ordre alphabétique.
      */
+    /**
+     * Nom exact en base de chaque tag demandé (casse ignorée). Les tags absents de la bibliothèque
+     * n'apparaissent pas dans le résultat.
+     *
+     * @param list<string> $names
+     * @return array<string, string> nom en minuscules => nom tel qu'écrit dans Calibre
+     */
+    public function existingTags(array $names): array
+    {
+        if ($names === []) {
+            return [];
+        }
+        // Comparaison faite en PHP : lower() de SQLite ne traite que l'ASCII (« Épouvante » resterait tel quel).
+        $wanted = array_flip(array_map(static fn (string $n): string => mb_strtolower(trim($n)), $names));
+
+        $found = [];
+        foreach ($this->connection->query('SELECT name FROM tags')->fetchAll(PDO::FETCH_COLUMN) as $name) {
+            $key = mb_strtolower((string) $name);
+            if (isset($wanted[$key])) {
+                $found[$key] = (string) $name;
+            }
+        }
+
+        return $found;
+    }
+
     public function suggest(string $field, string $query, int $limit = 10): array
     {
         $query = trim($query);

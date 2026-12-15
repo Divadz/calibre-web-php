@@ -87,4 +87,17 @@ final class SuggestionRepositoryTest extends TestCase
 
         self::assertSame(['fra'], $repo->suggest('languages', 'fr'));
     }
+
+    #[Test]
+    public function existingTagsReturnsCalibreSpellingAndIgnoresUnknownOnes(): void
+    {
+        $this->pdo->prepare('INSERT INTO tags (name) VALUES (?)')->execute(['Épouvante']);
+        $repo = new SuggestionRepository($this->pdo);
+
+        self::assertSame(
+            ['action' => 'Action', 'épouvante' => 'Épouvante'],
+            $repo->existingTags(['action', 'ÉPOUVANTE', 'Inconnu']),
+        );
+        self::assertSame([], $repo->existingTags([]));
+    }
 }

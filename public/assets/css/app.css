@@ -342,6 +342,7 @@ a.chip--link:hover { background: var(--ink); color: var(--paper); border-color: 
   border: 1px solid var(--line-2); background: var(--paper);
 }
 .taginput:focus-within { outline: 2px solid var(--ink); outline-offset: -1px; border-color: var(--ink); }
+.taginput--invalid, .taginput--invalid:focus-within { outline: 2px dashed #c0392b; outline-offset: -1px; border-color: #c0392b; }
 .taginput-chip {
   display: inline-flex; align-items: center; gap: 0.15rem;
   font-size: var(--t-xs); padding: 0.15rem 0.15rem 0.15rem 0.6rem;
@@ -353,8 +354,9 @@ a.chip--link:hover { background: var(--ink); color: var(--paper); border-color: 
   color: var(--ink-3); font-size: 0.95rem; line-height: 1;
 }
 .taginput-chip button:hover { background: var(--ink); color: var(--paper); }
-.taginput-entry {
-  flex: 1; min-width: 7rem; border: 0; outline: none; background: none;
+/* Préfixé par .taginput pour l'emporter sur le style général input[type="text"] (sinon double cadre). */
+.taginput .taginput-entry, .taginput .taginput-entry:focus {
+  flex: 1; min-width: 7rem; width: auto; border: 0; outline: none; background: none;
   padding: 0.25rem 0.2rem; font: inherit; color: var(--ink);
 }
 

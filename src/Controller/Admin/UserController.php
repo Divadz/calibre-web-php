@@ -10,6 +10,7 @@ use App\Auth\Role;
 use App\Auth\RoleSet;
 use App\Auth\User;
 use App\Auth\UserRepository;
+use App\Catalog\SuggestionRepository;
 use App\Http\HttpException;
 use App\Http\Request;
 use App\Http\Response;
@@ -24,6 +25,8 @@ final class UserController
         private readonly AuthContext $authContext,
         private readonly Request $request,
         private readonly Environment $twig,
+        /** Tags de la bibliothèque : les tags autorisés / interdits doivent en faire partie. */
+        private readonly SuggestionRepository $tagCatalog,
     ) {
     }
 
@@ -63,13 +66,19 @@ final class UserController
             return $this->formError("Le nom d'utilisateur '{$username}' existe déjà.");
         }
 
+        $allowed = $this->knownTags('allowed_tags');
+        $denied = $this->knownTags('denied_tags');
+        if (($message = $this->unknownTagsMessage($allowed, $denied)) !== null) {
+            return $this->formError($message);
+        }
+
         $created = $this->users->create(
             username: $username,
             email: $this->emailOrNull(),
             passwordHash: $this->hasher->hash($password),
             roles: $this->rolesFromRequest(),
-            allowedTags: $this->tagsFromRequest('allowed_tags'),
-            deniedTags: $this->tagsFromRequest('denied_tags'),
+            allowedTags: $allowed['tags'],
+            deniedTags: $denied['tags'],
             locale: (string) $this->request->post('locale', 'fr'),
         );
         $this->users->updateKindleEmail($created->id, $this->emailOrNull('kindle_email'));
@@ -107,12 +116,18 @@ final class UserController
             return $this->formError('Impossible de retirer le rôle admin au dernier administrateur.', $user);
         }
 
+        $allowed = $this->knownTags('allowed_tags', $user->allowedTags);
+        $denied = $this->knownTags('denied_tags', $user->deniedTags);
+        if (($message = $this->unknownTagsMessage($allowed, $denied)) !== null) {
+            return $this->formError($message, $user);
+        }
+
         $this->users->update(
             id: $user->id,
             email: $this->emailOrNull(),
             roles: $newRoles,
-            allowedTags: $this->tagsFromRequest('allowed_tags'),
-            deniedTags: $this->tagsFromRequest('denied_tags'),
+            allowedTags: $allowed['tags'],
+            deniedTags: $denied['tags'],
             locale: (string) $this->request->post('locale', 'fr'),
         );
 
@@ -194,6 +209,48 @@ final class UserController
         $tags = array_map('trim', explode(',', $raw));
 
         return array_values(array_filter($tags, static fn (string $tag): bool => $tag !== ''));
+    }
+
+    /**
+     * Tags autorisés / interdits du formulaire, ramenés à leur écriture exacte dans Calibre. Ces champs
+     * ne créent pas de tag : un tag absent de la bibliothèque est refusé (faute de frappe = filtre sans
+     * effet), sauf s'il figurait déjà sur le compte (tag renommé ou supprimé depuis dans Calibre).
+     *
+     * @param list<string> $alreadyOnAccount
+     * @return array{tags: list<string>, unknown: list<string>}
+     */
+    private function knownTags(string $field, array $alreadyOnAccount = []): array
+    {
+        $requested = $this->tagsFromRequest($field);
+        $existing = $this->tagCatalog->existingTags($requested);
+        $kept = array_map('mb_strtolower', $alreadyOnAccount);
+
+        $tags = [];
+        $unknown = [];
+        foreach ($requested as $tag) {
+            $key = mb_strtolower($tag);
+            if (isset($existing[$key])) {
+                $tags[] = $existing[$key];
+            } elseif (in_array($key, $kept, true)) {
+                $tags[] = $tag;
+            } else {
+                $unknown[] = $tag;
+            }
+        }
+
+        return ['tags' => array_values(array_unique($tags)), 'unknown' => $unknown];
+    }
+
+    /**
+     * @param array{tags: list<string>, unknown: list<string>} ...$checks
+     */
+    private function unknownTagsMessage(array ...$checks): ?string
+    {
+        $unknown = array_merge(...array_map(static fn (array $c): array => $c['unknown'], $checks));
+
+        return $unknown === []
+            ? null
+            : 'Tag(s) inconnu(s) dans la bibliothèque : ' . implode(', ', $unknown) . '. Choisissez des tags existants.';
     }
 
     private function emailOrNull(string $field = 'email'): ?string
