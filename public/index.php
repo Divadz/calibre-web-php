@@ -119,6 +119,7 @@ try {
     $catalogController = new CatalogController($books, $authContext, $request, $twig);
     $router->get('/', $catalogController->index(...));
     $router->get('/search', $catalogController->search(...));
+    $router->get('/manga', $catalogController->manga(...));
 
     // Navigation par colonne perso « étagère » (§7.1).
     $shelfController = new \App\Controller\Catalog\ShelfController($customColumns, $books, $authContext, $request, $twig);

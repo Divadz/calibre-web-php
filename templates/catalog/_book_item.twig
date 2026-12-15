@@ -1,0 +1,19 @@
+{# Un livre (grille, liste ou série). Attend : book (BookSummary), canDownload (bool). #}
+<div class="item">
+    <a class="item-link" href="/book/{{ book.id }}">
+        <span class="cover-wrap"><img class="cover-img" src="/assets/covers/{{ book.id }}-300.jpg" alt="" loading="lazy" onerror="this.onerror=null;this.src='/cover/{{ book.id }}?size=300'"></span>
+        <span class="item-caption">
+            <span class="item-title">{{ book.title }}</span>
+            <span class="item-author">{{ book.authorNames|join(', ') }}</span>
+            {% if book.seriesName %}<span class="item-series">{{ book.seriesName }} #{{ book.seriesIndex }}</span>{% endif %}
+        </span>
+    </a>
+    {# Boutons de téléchargement : visibles seulement en affichage liste (cf. app.css). #}
+    {% if canDownload and book.formats is not empty %}
+        <span class="item-formats">
+            {% for format in book.formats %}
+                <a class="format-btn" href="/download/{{ book.id }}/{{ format }}" title="{{ 'Télécharger %f%'|trans({'f': format}) }}">{{ format }}</a>
+            {% endfor %}
+        </span>
+    {% endif %}
+</div>

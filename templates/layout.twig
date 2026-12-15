@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Bibliothèque{% endblock %}</title>
-    <link rel="stylesheet" href="{{ baseUrl }}/assets/css/app.css?v=7">
+    <link rel="stylesheet" href="{{ baseUrl }}/assets/css/app.css?v=9">
     {# Applique le thème et l'affichage (grille/liste) mémorisés avant le rendu pour éviter tout clignotement. #}
     <script>(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('view')==='list')document.documentElement.setAttribute('data-view','list');}catch(e){}})();</script>
 </head>
@@ -16,6 +16,7 @@
             <a href="/">{{ 'Bibliothèque'|trans }}</a>
             {% if currentUser %}
                 <a href="/search">{{ 'Recherche'|trans }}</a>
+                <a href="/manga">{{ 'Mangas'|trans }}</a>
                 <a href="/shelves">{{ 'Étagères'|trans }}</a>
                 {% if currentUser.hasRole(constant('App\\Auth\\Role::Upload')) %}<a href="/upload">{{ 'Ajouter un livre'|trans }}</a>{% endif %}
             {% endif %}

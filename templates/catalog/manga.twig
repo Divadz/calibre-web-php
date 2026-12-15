@@ -1,0 +1,57 @@
+{% extends 'layout.twig' %}
+
+{% block title %}{{ 'Mangas'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="section-head">
+        <div>
+            <p class="eyebrow">{{ 'Par série'|trans }}</p>
+            <h1>{{ 'Mangas'|trans }}</h1>
+        </div>
+        {% set seriesCount = groups|filter(g => g.name is not null)|length %}
+        <span class="count">{{ seriesCount > 1 ? ('%s% séries'|trans({'s': seriesCount})) : ('%s% série'|trans({'s': seriesCount})) }} · {{ bookCount > 1 ? ('%n% livres'|trans({'n': bookCount})) : ('1 livre'|trans) }}</span>
+    </div>
+
+    {% if groups is empty %}
+        <p class="empty">{{ 'Aucun livre.'|trans }}</p>
+    {% else %}
+        {% set canDownload = currentUser and currentUser.hasRole(constant('App\\Auth\\Role::Download')) %}
+        <div class="series-list">
+            {% for group in groups %}
+                {% set first = group.firstBook() %}
+                {% set isSeries = group.name is not null %}
+                {% set name = isSeries ? group.name : ('Sans série'|trans) %}
+                {% set n = group.books|length %}
+                <details class="series{{ isSeries ? '' : ' series--loose' }}">
+                    <summary class="series-head">
+                        {% if isSeries %}<span class="cover-wrap"><img class="cover-img" src="/assets/covers/{{ first.id }}-300.jpg" alt="" loading="lazy" onerror="this.onerror=null;this.src='/cover/{{ first.id }}?size=300'"></span>{% endif %}
+                        <span class="series-caption">
+                            <span class="series-name">{{ name }}</span>
+                            {% if isSeries %}
+                                {% if first.authorNames is not empty %}<span class="item-author">{{ first.authorNames|join(', ') }}</span>{% endif %}
+                                <span class="series-count">{{ n > 1 ? ('%n% tomes'|trans({'n': n})) : ('1 tome'|trans) }}</span>
+                            {% else %}
+                                <span class="series-count">{{ n > 1 ? ('%n% livres'|trans({'n': n})) : ('1 livre'|trans) }}</span>
+                            {% endif %}
+                        </span>
+                        {% set urls = isSeries ? group.downloadUrls() : [] %}
+                        {% if canDownload and urls is not empty %}
+                            <button type="button" class="format-btn series-dl"
+                                    data-urls="{{ urls|json_encode }}"
+                                    data-confirm="{{ 'Télécharger les %n% tomes de « %name% », un fichier par tome ? Le navigateur peut demander l\'autorisation de télécharger plusieurs fichiers.'|trans({'n': urls|length, 'name': name}) }}"
+                                    data-label="{{ 'Tout télécharger'|trans }}"
+                                    data-stop="{{ 'Arrêter'|trans }}"
+                                    data-done="{{ 'Terminé'|trans }}">{{ 'Tout télécharger'|trans }}</button>
+                        {% endif %}
+                    </summary>
+                    <div class="series-books">
+                        {% for book in group.books %}
+                            {% include 'catalog/_book_item.twig' %}
+                        {% endfor %}
+                    </div>
+                </details>
+            {% endfor %}
+        </div>
+        <script src="/assets/js/series-download.js?v=1" defer></script>
+    {% endif %}
+{% endblock %}

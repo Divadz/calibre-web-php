@@ -8,6 +8,7 @@ use App\Auth\AuthContext;
 use App\Catalog\CalibreRepository;
 use App\Catalog\CatalogFilter;
 use App\Catalog\Pagination;
+use App\Catalog\SeriesGroup;
 use App\Http\Request;
 use App\Http\Response;
 use Twig\Environment;
@@ -16,6 +17,9 @@ use Twig\Environment;
 final class CatalogController
 {
     private const int PER_PAGE = 24;
+
+    /** Tag Calibre qui désigne les mangas (comparaison sans tenir compte de la casse). */
+    private const string MANGA_TAG = 'Manga';
 
     public function __construct(
         private readonly CalibreRepository $books,
@@ -65,6 +69,20 @@ final class CatalogController
             'query' => $query,
             'books' => $books,
             'pagination' => $pagination,
+        ]));
+    }
+
+    /** Vue Manga : livres portant le tag « Manga », regroupés par série (tomes dans l'ordre). */
+    public function manga(): Response
+    {
+        $this->authContext->requireLogin();
+        $filter = CatalogFilter::forUser($this->authContext->user());
+
+        $books = $this->books->listByTagForSeries(self::MANGA_TAG, $filter);
+
+        return Response::html($this->twig->render('catalog/manga.twig', [
+            'groups' => SeriesGroup::group($books),
+            'bookCount' => count($books),
         ]));
     }
 

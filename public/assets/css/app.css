@@ -217,17 +217,33 @@ a.chip--link:hover { background: var(--ink); color: var(--paper); border-color: 
 
 /* ---------- Affichage liste : une ligne par livre, petite couverture ---------- */
 :root[data-view="list"] .grid { grid-template-columns: 1fr; gap: 0; }
-:root[data-view="list"] .item { flex-direction: row; align-items: center; gap: var(--sp-4); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
-:root[data-view="list"] .item:first-child { border-top: 1px solid var(--line); }
-:root[data-view="list"] .item-link { flex: 1 1 auto; min-width: 0; flex-direction: row; align-items: center; gap: var(--sp-4); }
-:root[data-view="list"] .cover-wrap { flex: 0 0 2.75rem; width: 2.75rem; box-shadow: none; }
-:root[data-view="list"] .item-link:hover .cover-wrap { transform: none; box-shadow: none; }
-:root[data-view="list"] .item-link:hover .item-title { text-decoration: underline; }
-:root[data-view="list"] .item-caption { min-width: 0; }
-:root[data-view="list"] .item-title { font-size: var(--t-base); }
-:root[data-view="list"] .item-formats { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); flex: 0 1 auto; max-width: 45%; }
+:root[data-view="list"] .item, .series-books .item { flex-direction: row; align-items: center; gap: var(--sp-4); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+:root[data-view="list"] .item:first-child, .series-books .item:first-child { border-top: 1px solid var(--line); }
+:root[data-view="list"] .item-link, .series-books .item-link { flex: 1 1 auto; min-width: 0; flex-direction: row; align-items: center; gap: var(--sp-4); }
+:root[data-view="list"] .cover-wrap, .series-books .cover-wrap { flex: 0 0 2.75rem; width: 2.75rem; box-shadow: none; }
+:root[data-view="list"] .item-link:hover .cover-wrap, .series-books .item-link:hover .cover-wrap { transform: none; box-shadow: none; }
+:root[data-view="list"] .item-link:hover .item-title, .series-books .item-link:hover .item-title { text-decoration: underline; }
+:root[data-view="list"] .item-caption, .series-books .item-caption { min-width: 0; }
+:root[data-view="list"] .item-title, .series-books .item-title { font-size: var(--t-base); }
+:root[data-view="list"] .item-formats, .series-books .item-formats { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); flex: 0 1 auto; max-width: 45%; }
 .format-btn { display: inline-block; border: 1px solid var(--line-2); padding: 0.2rem 0.5rem; font-size: var(--t-xs); letter-spacing: 0.06em; color: var(--ink-2); text-decoration: none; font-variant-numeric: tabular-nums; }
 .format-btn:hover { color: var(--paper); background: var(--ink); border-color: var(--ink); text-decoration: none; }
+
+/* ---------- Vue Manga : séries dépliables ---------- */
+.series-list { margin: var(--sp-5) 0; border-top: 1px solid var(--line-2); }
+.series { border-bottom: 1px solid var(--line-2); }
+.series-head { display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-3) 0; cursor: pointer; list-style: none; }
+.series-head::-webkit-details-marker { display: none; }
+.series-head::before { content: "\25B8"; flex: 0 0 1rem; font-size: 1.1rem; line-height: 1; text-align: center; color: var(--ink-3); transition: transform 0.15s ease; }
+.series--loose .series-head { padding: var(--sp-4) 0; }
+.series[open] > .series-head::before { transform: rotate(90deg); }
+.series-head .cover-wrap { flex: 0 0 3.25rem; width: 3.25rem; box-shadow: none; }
+.series-caption { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.series-name { font-size: var(--t-md); font-weight: 600; }
+.series-head:hover .series-name { text-decoration: underline; }
+.series-count { font-size: var(--t-xs); color: var(--ink-3); }
+.series-dl { flex: 0 0 auto; background: none; cursor: pointer; font-family: inherit; }
+.series-books { padding: 0 0 var(--sp-4) calc(1rem + var(--sp-4)); }
 
 /* ---------- Pagination ---------- */
 .pager { display: flex; align-items: center; justify-content: center; gap: var(--sp-5); margin: var(--sp-7) 0; font-size: var(--t-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }

@@ -165,6 +165,30 @@ final class CalibreRepository
         return array_map($this->hydrateSummary(...), $statement->fetchAll());
     }
 
+    /**
+     * Tous les livres visibles portant un tag (casse ignorée), triés pour un regroupement par série :
+     * séries par nom, tomes par numéro dans la série, puis livres sans série (par titre) en dernier.
+     * Pas de pagination : la vue regroupe tout (≈ 900 livres, projection légère).
+     *
+     * @return list<BookSummary>
+     */
+    public function listByTagForSeries(string $tag, CatalogFilter $filter): array
+    {
+        $fragment = $filter->sqlFragment();
+
+        $statement = $this->connection->prepare(
+            $this->summarySelect()
+            . ' WHERE EXISTS (SELECT 1 FROM books_tags_link btl JOIN tags t ON t.id = btl.tag'
+            . ' WHERE btl.book = books.id AND lower(t.name) = lower(?))'
+            . " AND ({$fragment['sql']})"
+            . ' GROUP BY books.id'
+            . ' ORDER BY series.name IS NULL, series.name COLLATE NOCASE, books.series_index, books.sort COLLATE NOCASE, books.title COLLATE NOCASE',
+        );
+        $statement->execute([$tag, ...$fragment['params']]);
+
+        return array_map($this->hydrateSummary(...), $statement->fetchAll());
+    }
+
     public function findById(int $id, CatalogFilter $filter): ?Book
     {
         $fragment = $filter->sqlFragment();

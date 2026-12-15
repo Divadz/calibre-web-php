@@ -26,6 +26,22 @@ return [
     'Affichage' => 'View',
     'Grille' => 'Grid',
     'Liste' => 'List',
+
+    // Vue Manga
+    'Mangas' => 'Manga',
+    'Par série' => 'By series',
+    '%s% séries' => '%s% series',
+    '%s% série' => '%s% series',
+    // (« %n% tomes » / « 1 tome » : compteur de tomes d'une série)
+    '%n% livres' => '%n% books',
+    '1 livre' => '1 book',
+    'Sans série' => 'No series',
+    '%n% tomes' => '%n% volumes',
+    '1 tome' => '1 volume',
+    'Tout télécharger' => 'Download all',
+    'Arrêter' => 'Stop',
+    'Terminé' => 'Done',
+    'Télécharger les %n% tomes de « %name% », un fichier par tome ? Le navigateur peut demander l\'autorisation de télécharger plusieurs fichiers.' => 'Download the %n% volumes of “%name%”, one file per volume? Your browser may ask for permission to download multiple files.',
     '« Précédent' => '« Previous',
     'Suivant »' => 'Next »',
     'Page %page% / %total%' => 'Page %page% / %total%',
