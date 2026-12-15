@@ -214,6 +214,7 @@ a.chip--link:hover { background: var(--ink); color: var(--paper); border-color: 
 .view-btn { border: 1px solid var(--line-2); background: none; color: var(--ink-3); padding: 0.15rem 0.45rem; margin: 0; font-size: 1rem; line-height: 1.2; cursor: pointer; font-variant-emoji: text; }
 .view-btn:hover { color: var(--ink); background: none; }
 .view-btn[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+.view-btn--text { font-family: inherit; font-size: var(--t-xs); letter-spacing: 0.06em; text-transform: uppercase; padding: 0.15rem 0.55rem; }
 
 /* ---------- Affichage liste : une ligne par livre, petite couverture ---------- */
 :root[data-view="list"] .grid { grid-template-columns: 1fr; gap: 0; }
@@ -243,7 +244,9 @@ a.chip--link:hover { background: var(--ink); color: var(--paper); border-color: 
 .series-head:hover .series-name { text-decoration: underline; }
 .series-count { font-size: var(--t-xs); color: var(--ink-3); }
 .series-dl { flex: 0 0 auto; background: none; cursor: pointer; font-family: inherit; }
-.series-books { padding: 0 0 var(--sp-4) calc(1rem + var(--sp-4)); }
+/* Tomes décalés sous le nom de la série (flèche + couverture de série), avec un filet vertical. */
+.series-books { margin: 0 0 var(--sp-4) calc(1rem + var(--sp-4) + 1.6rem); padding-left: var(--sp-4); border-left: 1px solid var(--line-2); }
+.series-books .item:first-child { border-top: 0; }
 
 /* ---------- Pagination ---------- */
 .pager { display: flex; align-items: center; justify-content: center; gap: var(--sp-5); margin: var(--sp-7) 0; font-size: var(--t-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }

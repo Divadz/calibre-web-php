@@ -24,6 +24,8 @@ final class BookSummary
         public readonly DateTimeImmutable $timestamp,
         /** @var list<string> formats disponibles (EPUB, PDF…), pour les boutons de téléchargement des listes */
         public readonly array $formats = [],
+        /** @var array<string, int> taille en octets de chaque format, pour le volume à télécharger */
+        public readonly array $formatSizes = [],
     ) {
     }
 }

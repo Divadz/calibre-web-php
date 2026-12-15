@@ -1,11 +1,7 @@
 {% if books is empty %}
     <p class="empty">{{ 'Aucun livre.'|trans }}</p>
 {% else %}
-    {# Bascule grille / liste : mémorisée dans le navigateur (localStorage), appliquée avant le rendu par layout.twig. #}
-    <div class="view-switch" role="group" aria-label="{{ 'Affichage'|trans }}">
-        <button type="button" class="view-btn" data-view="grid" title="{{ 'Grille'|trans }}" aria-label="{{ 'Grille'|trans }}">&#x25A6;</button>
-        <button type="button" class="view-btn" data-view="list" title="{{ 'Liste'|trans }}" aria-label="{{ 'Liste'|trans }}">&#x2630;</button>
-    </div>
+    {% include 'catalog/_view_switch.twig' with {'withManga': withManga ?? false} only %}
     {% set canDownload = currentUser and currentUser.hasRole(constant('App\\Auth\\Role::Download')) %}
     <div class="grid">
         {% for book in books %}

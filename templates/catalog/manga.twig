@@ -12,6 +12,8 @@
         <span class="count">{{ seriesCount > 1 ? ('%s% séries'|trans({'s': seriesCount})) : ('%s% série'|trans({'s': seriesCount})) }} · {{ bookCount > 1 ? ('%n% livres'|trans({'n': bookCount})) : ('1 livre'|trans) }}</span>
     </div>
 
+    {% include 'catalog/_view_switch.twig' with {'withManga': true, 'current': 'manga'} only %}
+
     {% if groups is empty %}
         <p class="empty">{{ 'Aucun livre.'|trans }}</p>
     {% else %}
@@ -29,7 +31,10 @@
                             <span class="series-name">{{ name }}</span>
                             {% if isSeries %}
                                 {% if first.authorNames is not empty %}<span class="item-author">{{ first.authorNames|join(', ') }}</span>{% endif %}
-                                <span class="series-count">{{ n > 1 ? ('%n% tomes'|trans({'n': n})) : ('1 tome'|trans) }}</span>
+                                {% set formatLabel = group.downloadFormatLabel() %}
+                                {% set formatLabel = formatLabel == 'Divers' ? ('Divers'|trans) : formatLabel %}
+                                {% set sizeLabel = group.downloadSize()|filesize_h %}
+                                <span class="series-count">{{ n > 1 ? ('%n% tomes'|trans({'n': n})) : ('1 tome'|trans) }}{% if formatLabel %} · {{ formatLabel }} · {{ sizeLabel }}{% endif %}</span>
                             {% else %}
                                 <span class="series-count">{{ n > 1 ? ('%n% livres'|trans({'n': n})) : ('1 livre'|trans) }}</span>
                             {% endif %}
@@ -38,7 +43,7 @@
                         {% if canDownload and urls is not empty %}
                             <button type="button" class="format-btn series-dl"
                                     data-urls="{{ urls|json_encode }}"
-                                    data-confirm="{{ 'Télécharger les %n% tomes de « %name% », un fichier par tome ? Le navigateur peut demander l\'autorisation de télécharger plusieurs fichiers.'|trans({'n': urls|length, 'name': name}) }}"
+                                    data-confirm="{{ 'Télécharger les %n% tomes de « %name% » (%format%, %size%), un fichier par tome ? Le navigateur peut demander l\'autorisation de télécharger plusieurs fichiers.'|trans({'n': urls|length, 'name': name, 'format': formatLabel, 'size': sizeLabel}) }}"
                                     data-label="{{ 'Tout télécharger'|trans }}"
                                     data-stop="{{ 'Arrêter'|trans }}"
                                     data-done="{{ 'Terminé'|trans }}">{{ 'Tout télécharger'|trans }}</button>

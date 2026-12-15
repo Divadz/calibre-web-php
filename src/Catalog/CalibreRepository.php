@@ -294,7 +294,7 @@ final class CalibreRepository
             SELECT books.id, books.title, books.path, books.has_cover, books.timestamp,
                    books.series_index, series.name AS series_name, ratings.rating AS rating,
                    GROUP_CONCAT(DISTINCT authors.name) AS author_names,
-                   (SELECT GROUP_CONCAT(data.format) FROM data WHERE data.book = books.id) AS formats
+                   (SELECT GROUP_CONCAT(data.format || ':' || data.uncompressed_size) FROM data WHERE data.book = books.id) AS formats
             FROM books
             LEFT JOIN books_series_link ON books_series_link.book = books.id
             LEFT JOIN series ON series.id = books_series_link.series
@@ -310,6 +310,8 @@ final class CalibreRepository
      */
     private function hydrateSummary(array $row): BookSummary
     {
+        $formatSizes = self::parseFormats($row['formats'] ?? null);
+
         return new BookSummary(
             id: (int) $row['id'],
             title: (string) $row['title'],
@@ -320,20 +322,29 @@ final class CalibreRepository
             hasCover: (bool) $row['has_cover'],
             path: (string) $row['path'],
             timestamp: new DateTimeImmutable((string) $row['timestamp']),
-            formats: self::splitFormats($row['formats'] ?? null),
+            formats: array_keys($formatSizes),
+            formatSizes: $formatSizes,
         );
     }
 
-    /** @return list<string> formats triés (EPUB, PDF…), sans doublon */
-    private static function splitFormats(mixed $value): array
+    /**
+     * Décode la liste « FORMAT:taille,FORMAT:taille » de summarySelect().
+     *
+     * @return array<string, int> taille en octets par format (EPUB, PDF…), triée par format
+     */
+    private static function parseFormats(mixed $value): array
     {
         if ($value === null || $value === '') {
             return [];
         }
-        $formats = array_values(array_unique(array_map('strtoupper', explode(',', (string) $value))));
-        sort($formats);
+        $sizes = [];
+        foreach (explode(',', (string) $value) as $entry) {
+            [$format, $size] = array_pad(explode(':', $entry, 2), 2, '0');
+            $sizes[strtoupper($format)] = (int) $size;
+        }
+        ksort($sizes);
 
-        return $formats;
+        return $sizes;
     }
 
     /** @return list<Author> Ordre d'ajout à la fiche (algorithme complet basé sur author_sort différé, cf. §5.1). */

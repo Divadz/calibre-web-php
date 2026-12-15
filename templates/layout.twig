@@ -4,9 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Bibliothèque{% endblock %}</title>
-    <link rel="stylesheet" href="{{ baseUrl }}/assets/css/app.css?v=9">
-    {# Applique le thème et l'affichage (grille/liste) mémorisés avant le rendu pour éviter tout clignotement. #}
-    <script>(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('view')==='list')document.documentElement.setAttribute('data-view','list');}catch(e){}})();</script>
+    <link rel="stylesheet" href="{{ baseUrl }}/assets/css/app.css?v=10">
+    {# Applique le thème et l'affichage mémorisés avant le rendu pour éviter tout clignotement.
+       Affichage « manga » : l'accueil (sans paramètre) redirige vers /manga. #}
+    <script>(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);var v=localStorage.getItem('view');if(v==='manga'&&location.pathname==='/'&&!location.search){location.replace('/manga');}if(v==='list')document.documentElement.setAttribute('data-view','list');}catch(e){}})();</script>
 </head>
 <body>
 <header class="masthead">
@@ -16,7 +17,6 @@
             <a href="/">{{ 'Bibliothèque'|trans }}</a>
             {% if currentUser %}
                 <a href="/search">{{ 'Recherche'|trans }}</a>
-                <a href="/manga">{{ 'Mangas'|trans }}</a>
                 <a href="/shelves">{{ 'Étagères'|trans }}</a>
                 {% if currentUser.hasRole(constant('App\\Auth\\Role::Upload')) %}<a href="/upload">{{ 'Ajouter un livre'|trans }}</a>{% endif %}
             {% endif %}
@@ -40,6 +40,31 @@
 {% block body %}{% endblock %}
 </main>
 <script>(function(){var b=document.getElementById('theme-toggle');if(!b)return;function cur(){return document.documentElement.getAttribute('data-theme')||(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');}b.addEventListener('click',function(){var n=cur()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem('theme',n);}catch(e){}});})();</script>
-<script>(function(){var bs=document.querySelectorAll('.view-btn');function sync(){var l=document.documentElement.getAttribute('data-view')==='list';for(var i=0;i<bs.length;i++){bs[i].setAttribute('aria-pressed',String((bs[i].getAttribute('data-view')==='list')===l));}}for(var i=0;i<bs.length;i++){bs[i].addEventListener('click',function(){var v=this.getAttribute('data-view');if(v==='list'){document.documentElement.setAttribute('data-view','list');}else{document.documentElement.removeAttribute('data-view');}try{localStorage.setItem('view',v);}catch(e){}sync();});}sync();})();</script>
+<script>
+// Sélecteur d'affichage (catalog/_view_switch.twig) : grille / liste basculent sur place,
+// Manga ouvre /manga ; depuis /manga, grille / liste ramènent à l'accueil. Choix mémorisé.
+(function () {
+    var root = document.documentElement;
+    var sw = document.querySelector('.view-switch');
+    if (!sw) { return; }
+    var onManga = sw.getAttribute('data-current') === 'manga';
+    var bs = sw.querySelectorAll('.view-btn');
+    function current() { return onManga ? 'manga' : (root.getAttribute('data-view') === 'list' ? 'list' : 'grid'); }
+    function sync() {
+        for (var i = 0; i < bs.length; i++) { bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-view') === current())); }
+    }
+    for (var i = 0; i < bs.length; i++) {
+        bs[i].addEventListener('click', function () {
+            var v = this.getAttribute('data-view');
+            try { localStorage.setItem('view', v); } catch (e) {}
+            if (v === 'manga') { if (!onManga) { location.href = '/manga'; } return; }
+            if (onManga) { location.href = '/'; return; }
+            if (v === 'list') { root.setAttribute('data-view', 'list'); } else { root.removeAttribute('data-view'); }
+            sync();
+        });
+    }
+    sync();
+})();
+</script>
 </body>
 </html>

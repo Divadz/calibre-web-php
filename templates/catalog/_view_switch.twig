@@ -1,0 +1,13 @@
+{#
+    Sélecteur d'affichage : grille / liste (bascule sur place, mémorisée dans le navigateur) et,
+    si withManga, Manga (page /manga, regroupement par série). Le choix « manga » est mémorisé lui
+    aussi : l'accueil redirige alors vers /manga (cf. layout.twig).
+    Paramètres : withManga (bool), current ('manga' sur la page Manga, sinon absent).
+#}
+<div class="view-switch" role="group" aria-label="{{ 'Affichage'|trans }}"{% if current is defined and current %} data-current="{{ current }}"{% endif %}>
+    <button type="button" class="view-btn" data-view="grid" title="{{ 'Grille'|trans }}" aria-label="{{ 'Grille'|trans }}">&#x25A6;</button>
+    <button type="button" class="view-btn" data-view="list" title="{{ 'Liste'|trans }}" aria-label="{{ 'Liste'|trans }}">&#x2630;</button>
+    {% if withManga is defined and withManga %}
+        <button type="button" class="view-btn view-btn--text" data-view="manga" title="{{ 'Mangas par série'|trans }}" aria-label="{{ 'Mangas par série'|trans }}">{{ 'Manga'|trans }}</button>
+    {% endif %}
+</div>

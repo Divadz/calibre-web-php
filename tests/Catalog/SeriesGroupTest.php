@@ -15,10 +15,34 @@ use PHPUnit\Framework\TestCase;
 
 final class SeriesGroupTest extends TestCase
 {
-    /** @param list<string> $formats */
+    /** @param array<string, int>|list<string> $formats formats, ou format => taille */
     private function book(int $id, ?string $series, float $index = 1.0, array $formats = ['CBZ']): BookSummary
     {
-        return new BookSummary($id, "Livre {$id}", [], $series, $series === null ? null : $index, null, false, '', new DateTimeImmutable(), $formats);
+        $sizes = array_is_list($formats) ? array_fill_keys($formats, 0) : $formats;
+
+        return new BookSummary($id, "Livre {$id}", [], $series, $series === null ? null : $index, null, false, '', new DateTimeImmutable(), array_keys($sizes), $sizes);
+    }
+
+    #[Test]
+    public function downloadFormatLabelAndSizeFollowThePreferredFormatOfEachVolume(): void
+    {
+        $single = new SeriesGroup('Akira', [
+            $this->book(1, 'Akira', 1, ['CBZ' => 100, 'PDF' => 900]),
+            $this->book(2, 'Akira', 2, ['CBZ' => 50]),
+        ]);
+        self::assertSame('CBZ', $single->downloadFormatLabel());
+        self::assertSame(150, $single->downloadSize());
+
+        $mixed = new SeriesGroup('Akira', [
+            $this->book(1, 'Akira', 1, ['CBZ' => 100]),
+            $this->book(2, 'Akira', 2, ['AZW3' => 30]),
+            $this->book(3, 'Akira', 3, []),
+        ]);
+        self::assertSame('Divers', $mixed->downloadFormatLabel());
+        self::assertSame(['CBZ', 'AZW3'], $mixed->downloadFormats());
+        self::assertSame(130, $mixed->downloadSize());
+
+        self::assertNull((new SeriesGroup('Vide', [$this->book(1, 'Vide', 1, [])]))->downloadFormatLabel());
     }
 
     #[Test]
@@ -68,5 +92,6 @@ final class SeriesGroupTest extends TestCase
 
         self::assertSame(['Akira 2', 'Akira 10', 'Naruto 2', 'Isolé'], array_map(static fn ($b) => $b->title, $books));
         self::assertSame(['EPUB'], $books[0]->formats);
+        self::assertSame(['EPUB' => 123456], $books[0]->formatSizes);
     }
 }

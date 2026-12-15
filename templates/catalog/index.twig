@@ -11,6 +11,6 @@
         {% if pagination %}<span class="count">{{ '%n% livres'|trans({'n': pagination.totalItems}) }}</span>{% endif %}
     </div>
 
-    {% include 'catalog/_book_grid.twig' %}
+    {% include 'catalog/_book_grid.twig' with {'withManga': true} %}
     {% include 'catalog/_pagination.twig' %}
 {% endblock %}

@@ -62,17 +62,7 @@ final class SeriesGroup
     /** @param list<string> $formats */
     public static function preferredFormat(array $formats): ?string
     {
-        if ($formats === []) {
-            return null;
-        }
-        $rank = static function (string $format): array {
-            $position = array_search(strtoupper($format), self::FORMAT_PREFERENCE, true);
-
-            return [$position === false ? PHP_INT_MAX : $position, strtoupper($format)];
-        };
-        usort($formats, static fn (string $a, string $b): int => $rank($a) <=> $rank($b));
-
-        return $formats[0];
+        return self::sortByPreference($formats)[0] ?? null;
     }
 
     /**
@@ -92,6 +82,67 @@ final class SeriesGroup
         }
 
         return $urls;
+    }
+
+    /**
+     * Formats effectivement téléchargés par « Tout télécharger » (format préféré de chaque tome),
+     * sans doublon, dans l'ordre de préférence.
+     *
+     * @return list<string>
+     */
+    public function downloadFormats(): array
+    {
+        $formats = [];
+        foreach ($this->books as $book) {
+            $format = self::preferredFormat($book->formats);
+            if ($format !== null) {
+                $formats[$format] = true;
+            }
+        }
+
+        return self::sortByPreference(array_keys($formats));
+    }
+
+    /** Libellé du format à télécharger : le format s'il est unique, « Divers » s'il y en a plusieurs (null si aucun). */
+    public function downloadFormatLabel(): ?string
+    {
+        $formats = $this->downloadFormats();
+
+        return match (count($formats)) {
+            0 => null,
+            1 => $formats[0],
+            default => 'Divers',
+        };
+    }
+
+    /** Volume total en octets de « Tout télécharger » (format préféré de chaque tome). */
+    public function downloadSize(): int
+    {
+        $total = 0;
+        foreach ($this->books as $book) {
+            $format = self::preferredFormat($book->formats);
+            if ($format !== null) {
+                $total += $book->formatSizes[$format] ?? 0;
+            }
+        }
+
+        return $total;
+    }
+
+    /**
+     * @param list<string> $formats
+     * @return list<string>
+     */
+    private static function sortByPreference(array $formats): array
+    {
+        $rank = static function (string $format): array {
+            $position = array_search(strtoupper($format), self::FORMAT_PREFERENCE, true);
+
+            return [$position === false ? PHP_INT_MAX : $position, strtoupper($format)];
+        };
+        usort($formats, static fn (string $a, string $b): int => $rank($a) <=> $rank($b));
+
+        return $formats;
     }
 
     public function firstBook(): BookSummary
